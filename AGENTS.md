@@ -1,6 +1,6 @@
 ## Project
 
-The MSF Olympics Running Zone app: volunteers' phones record races (start line, finish line, timer) and zone leads check results and download the Day export. `docs/app-guide.md` describes every screen, running locally and Railway setup; `README.md` is the public showcase page.
+The MSF Olympics Running Zone app: volunteers' phones record races (start line, finish line, timer) and zone leads check results and download the Day export. `README.md` is the public showcase page.
 
 - **Stack**: Fastify 5 server on Postgres (`pg`), React 19 screens built with Vite, TypeScript throughout. Unit and API tests in vitest (`tests/`), end-to-end in Playwright (`e2e/`).
 - **Layout**: `src/server/` (routes and storage, one folder per area), `src/client/` (screens: `races/` and `flow/` for the race screen, `lead/` for lead screens, `shell/` for the frame), `src/shared/` (rules and wording both sides use, see `CODING_STANDARDS.md`).

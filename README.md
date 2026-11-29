@@ -4,9 +4,7 @@
 
 # Running Zone
 
-**Race-day scoring for the MSF Olympics, run from volunteers' phones.**
-
-Every heat, final and relay recorded live by the people on the field, checked by zone leads, and delivered as the scoring team's own Excel workbook.
+**Race day, run from the phones in volunteers' pockets.**
 
 [![verify](https://github.com/Zazai840/MSF-Game-Management/actions/workflows/verify.yml/badge.svg)](https://github.com/Zazai840/MSF-Game-Management/actions/workflows/verify.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -21,26 +19,40 @@ Every heat, final and relay recorded live by the people on the field, checked by
 
 ---
 
+## Built for race day
+
+| **1,400** | **40+** | **0** |
+| :---: | :---: | :---: |
+| participants | volunteers on each race day | results retyped afterwards |
+
+## Why it exists
+
+Picture the field on race day. A child crosses the line. A volunteer squints at a wristband in the sun. Another holds a stopwatch and a clipboard. Most of them have never done this job before.
+
+Paper used to carry the whole day. Paper smudges, tears and blows away. After the last race, someone had to type every sheet in by hand.
+
+Running Zone puts the day on the phones volunteers already carry. Each person does one job. Every tap reaches the server at once. Zone leads catch mistakes while the runners are still on the field. When the last race ends, one download gives the scoring team the whole day in their own spreadsheet.
+
+## What it does
+
+- **One phone, one job.** The start line types wristbands. The finish line taps the order. The timer types the times.
+- **Phones work together.** Several phones share a race and see each other's entries within seconds.
+- **Nothing gets lost.** Every tap saves straight away. A dropped signal or a flat battery costs nothing.
+- **Mistakes get caught, not punished.** A wrong wristband or an odd time turns amber. One tap fixes it.
+- **Leads see everything.** Live leaderboards show the qualifiers, the medals and every correction.
+- **No retyping.** The day downloads as the exact workbook the scoring team already uses.
+- **It suits a sunny field.** Big buttons, strong contrast, and an icon on the home screen.
+- **Children stay anonymous.** The app knows each runner by wristband number alone.
+
 ## Access
 
-Running Zone is a private tool for MSF Olympics volunteers and zone leads. Sign-in details are not published.
+Running Zone serves MSF Olympics volunteers and zone leads. We keep sign-in details private.
 
-**To get access, contact the author at [zazenquiries@gmail.com](mailto:zazenquiries@gmail.com).**
-
-## Highlights
-
-- **One phone, one job.** Start line, Finish line and Timer each get a screen built for that job alone.
-- **Live across phones.** Several phones work the same race at once and see each other's entries within seconds.
-- **Saved as you tap.** Every entry goes to the server immediately, so a dropped signal or a reload loses nothing.
-- **Warn, don't block.** Suspicious wristbands and times get a clear amber warning with a one-tap fix.
-- **Leads stay in control.** Live leaderboards, qualifying lines, medals, disqualifications and an audit trail.
-- **No retyping afterwards.** The day exports straight into the scoring team's existing workbook.
-- **Made for the field.** Large targets, high contrast for outdoor glare, and installable to the home screen.
-- **Children stay anonymous.** Runners appear only as wristband numbers.
+**Email [zazenquiries@gmail.com](mailto:zazenquiries@gmail.com) to get access.**
 
 ## Screenshots
 
-### Volunteers
+### For volunteers
 
 <table>
   <tr>
@@ -54,18 +66,18 @@ Running Zone is a private tool for MSF Olympics volunteers and zone leads. Sign-
     <td align="center"><img src="docs/screenshots/relays.png" width="220" alt="Relays" /><br /><sub><b>Relays</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/relay-race.png" width="220" alt="Relay start line" /><br /><sub><b>Relay teams</b></sub></td>
+    <td align="center"><img src="docs/screenshots/relay-race.png" width="220" alt="Relay teams" /><br /><sub><b>Relay teams</b></sub></td>
     <td></td>
     <td></td>
   </tr>
 </table>
 
-### Zone leads
+### For zone leads
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/lead-races.png" width="220" alt="Lead's Races" /><br /><sub><b>Races, lead view</b></sub></td>
-    <td align="center"><img src="docs/screenshots/lead-race.png" width="220" alt="Lead's race" /><br /><sub><b>Race, lead view</b></sub></td>
+    <td align="center"><img src="docs/screenshots/lead-races.png" width="220" alt="Races for a lead" /><br /><sub><b>Races</b></sub></td>
+    <td align="center"><img src="docs/screenshots/lead-race.png" width="220" alt="A race for a lead" /><br /><sub><b>A race</b></sub></td>
     <td align="center"><img src="docs/screenshots/results.png" width="220" alt="Results" /><br /><sub><b>Results</b></sub></td>
   </tr>
   <tr>
@@ -80,32 +92,20 @@ Running Zone is a private tool for MSF Olympics volunteers and zone leads. Sign-
   </tr>
 </table>
 
-<sub>Screenshots show sample data and invented names.</sub>
+<sub>The screenshots use sample data and invented names.</sub>
 
 ## Built with
 
-| Layer | Technology |
+| Part | Tools |
 | --- | --- |
 | Screens | React 19, Vite, TypeScript |
-| Server | Fastify 5, Node.js 22 |
+| Server | Fastify 5 on Node.js 22 |
 | Data | PostgreSQL |
 | Live updates | Server-sent events |
-| Export | Excel workbook (`write-excel-file`) |
-| Tests | Vitest, Playwright on iPhone, Android and desktop |
+| Export | Excel workbook |
+| Tests | Vitest, and Playwright on iPhone, Android and desktop |
 | Hosting | Railway |
 
-## Project layout
+## Get in touch
 
-```text
-src/
-  client/   screens: race flow, lead screens, app frame
-  server/   API routes and storage, one folder per area
-  shared/   rules and wording used by both sides
-tests/      unit and API tests
-e2e/        end-to-end tests
-docs/       decisions (adr/), design system, app guide
-```
-
-## Contributing
-
-This project is maintained by its author. For questions, access or collaboration, email [zazenquiries@gmail.com](mailto:zazenquiries@gmail.com).
+One author builds and runs Running Zone. Email [zazenquiries@gmail.com](mailto:zazenquiries@gmail.com) with questions, access requests or ideas.
