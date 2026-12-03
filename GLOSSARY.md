@@ -207,8 +207,12 @@ The race problems that need a lead to decide, such as a tie, a warning or a kept
 _Avoid_: Needs you, inbox, alerts
 
 **Action required**:
-A lead's first section of Races and of Results: the events with something To check or whose medals wait on their Confirm the medals. One rule decides it for both screens. The cards are the same as anywhere else on Races; on Results the sections after it are Running and Done, then the events with no races under one closed line, "Not started (26)".
+A lead's first section of Races and of Results: the events with something To check or whose medals wait on their Confirm the medals. One rule decides it for both screens. The cards are the same as anywhere else on Races; on Results the sections after it are Running, Final to run and Done, then the events with no races under one closed line, "Not started (26)".
 _Avoid_: Ready for you (a volunteer's first section), Action needed
+
+**Final to run**:
+A section of Results: the heats events whose heats are complete and whose medals are not yet decided, with the final made, waiting or running. An event in Action required stays there until its problem or medals are settled. Its cards keep their Running words, with a gold ring instead of a navy one.
+_Avoid_: Finals, final stage
 
 **Ready for you**:
 A volunteer's first section of Races: the events with a race whose step for your role can be worked on now.
