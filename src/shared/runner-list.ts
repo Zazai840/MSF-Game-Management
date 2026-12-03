@@ -11,3 +11,15 @@ export function runnerListRefusal(value:unknown):string|null {
   }
   return null;
 }
+/**
+ * Two children's wristbands exchanged in a heat's finishing order, times staying by place, so each takes the other's
+ * time: the fix for a wristband clash when two times were mixed up. Null unless both hold a place.
+ */
+export function swapPlaces(order:readonly number[],first:number,second:number):number[]|null {
+  if(first===second || !order.includes(first) || !order.includes(second)) return null;
+  return order.map(number=>number===first?second:number===second?first:number);
+}
+/** What the swap does, on its sheet and in its audit note: "2001 takes 2002's place and time, and 2002 takes 2001's". */
+export const swapPlacesLine=(first:number,second:number)=>`${first} takes ${second}'s place and time, and ${second} takes ${first}'s`;
+/** Why a swap is not offered: a child without a place has no time to take. */
+export const swapNeedsPlacesLine='Both children need a place in the finishing order to swap';

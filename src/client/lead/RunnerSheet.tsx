@@ -1,5 +1,7 @@
 import { useRef,useState,type ReactNode } from 'react';
 import { api } from '../api.js';
+import { ApiFailure } from '../../shared/request-failure.js';
+import { alreadyInRaceLine,swapNeedsPlacesLine,swapPlaces,swapPlacesLine } from '../../shared/runner-list.js';
 import { digitsOnly } from '../flow/NumberBox.js';
 import { Callout,DockedFooter,ErrorCallout,Sheet,Opening } from '../races/parts.js';
 import { LeadHeader } from './LeadHeader.js';
@@ -15,7 +17,7 @@ import { resultNotes } from '../../shared/result-notes.js';
 import { placeText,resultHolder,resultName,type LeaderboardRow,type ResultFlag } from '../../shared/results-rules.js';
 import { disqualificationReasons,disqualifiedText,type ChangeReason } from '../../shared/rulings.js';
 import { useReason } from '../races/ReasonSheet.js';
-import { openRaceLabel } from '../../shared/races.js';
+import { entryNumber,openRaceLabel } from '../../shared/races.js';
 import { isOpenEligibilityWarning } from '../../shared/runner-rulings.js';
 import { legRefusal,legWarnings } from '../../shared/teams.js';
 import { formatTime } from '../../shared/time-entry.js';
@@ -147,7 +149,7 @@ function CorrectNumber({event,row,save,busy}:ScreenProps) {
   const team=row.team,input=useRef<HTMLInputElement>(null);
   const [leg,setLeg]=useState<number|null>(team?null:0),[number,setNumber]=useState('');
   const [held,setHeld]=useState<{refusal:string|null;warnings:string[]}|null>(null);
-  const [checking,setChecking]=useState(false),[refused,setRefused]=useState<unknown>(null);
+  const [checking,setChecking]=useState(false),[refused,setRefused]=useState<unknown>(null),[swapping,setSwapping]=useState(false),[noSwap,setNoSwap]=useState(false);
   const why=useReason<{keep:boolean}>(true,({keep},reason)=>send(keep,reason));
   const original=team?(leg===null?null:team.wristbands[leg]):row.wristband;
   async function warnings() {
@@ -170,17 +172,37 @@ function CorrectNumber({event,row,save,busy}:ScreenProps) {
     finally {setChecking(false);}
   }
   function fix() {setHeld(null);setNumber('');input.current?.focus();}
+  // Typing a number already in the heat is a clash; when two children's times were mixed up, swapping their places is the fix.
+  const clash=!team && row.race.kind!=='final' && refused instanceof ApiFailure && refused.status===400 && refused.body.message===alreadyInRaceLine(Number(number));
+  async function swap() {
+    setSwapping(false);setChecking(true);
+    try {
+      const read=(await api<LeadRaceRead>(`lead/races/${row.raceId}`)),runners=read.race.parts.runners.value||[],finish=read.race.parts.finish.value;
+      const numberOf=(id:string)=>entryNumber(runners.find(entry=>entry.id===id)!);
+      const order=(finish?.order||[]).map(numberOf),swapped=swapPlaces(order,row.wristband!,Number(number));
+      if(!swapped) {setNoSwap(true);return;}
+      setRefused(await save(`lead/races/${row.raceId}/finish-order`,{baseVersion:read.race.parts.finish.version,runnersVersion:read.race.parts.runners.version,
+        order:swapped,didNotFinish:(finish?.didNotFinish||[]).map(numberOf),didNotRun:[],removedPlaces:[],comment:swapPlacesLine(row.wristband!,Number(number))},{kind:'corrected',part:'order'}));
+    } catch(error) {setRefused(error);}
+    finally {setChecking(false);}
+  }
   const reason=leg===null?'Choose the child first.':!number?'Type the new number first.':held?'Fix the number or keep it.':null;
   return <Frame meta={placeMeta(row)} question={<>New number for <em>{original??resultName(row)}?</em></>} help="They keep their place and time."
-    reason={reason} busy={checking || busy} label="Save number" refused={refused} onGo={()=>void go()}>
+    reason={reason} busy={checking || busy} label="Save number" refused={clash?null:refused} onGo={()=>void go()}>
     {team && <fieldset><legend className="rz-field__label">Which child's number is wrong?</legend><div className="rz-choices">
       {team.wristbands.map((wristband,index)=>wristband!==null && <button key={index} type="button" className="rz-choice" aria-pressed={index===leg} onClick={()=>{setLeg(index);setHeld(null);}}>{ordinal(index+1)} leg · {wristband}</button>)}</div></fieldset>}
     {leg!==null && <div className={held?'rz-field rz-field--warn':'rz-field'}><label className="rz-field__label" htmlFor="runner-number">New wristband number</label>
       <input ref={input} className="rz-field__input" id="runner-number" type="text" inputMode="numeric" pattern="[0-9]*" enterKeyHint="done" autoComplete="off" autoCorrect="off" spellCheck={false}
-        value={number} placeholder={`Instead of ${original}`} readOnly={checking || busy} onChange={change=>{setNumber(digitsOnly(change.target.value));setHeld(null);}}
+        value={number} placeholder={`Instead of ${original}`} readOnly={checking || busy} onChange={change=>{setNumber(digitsOnly(change.target.value));setHeld(null);setNoSwap(false);}}
         onKeyDown={key=>{if(key.key==='Enter' && !key.nativeEvent.isComposing) {key.preventDefault();if(!reason && !checking && !busy) void go();}}}/></div>}
     {held && <Callout message={held.refusal??held.warnings.join(' ')} actions={<><button type="button" className="rz-btn rz-btn--primary" onClick={fix}>Fix number</button>
       {!held.refusal && <button type="button" className="rz-btn" onClick={()=>void send(true)}>Keep</button>}</>}/>}
+    {clash && <Callout message={`${alreadyInRaceLine(Number(number))}. ${noSwap?swapNeedsPlacesLine:"If two children's times were mixed up, swap their places."}`}
+      actions={noSwap?undefined:<button type="button" className="rz-btn rz-btn--primary" onClick={()=>setSwapping(true)}>Fix the finishing order</button>}/>}
+    {swapping && <Sheet title="Fix the finishing order" onClose={()=>setSwapping(false)}>
+      <p className="rz-sheet__text">{swapPlacesLine(row.wristband!,Number(number))}. Times stay by place.</p>
+      <div className="rz-sheet__actions"><button type="button" className="rz-btn rz-btn--block rz-btn--primary" onClick={()=>void swap()}>Swap places</button></div>
+    </Sheet>}
     {why.sheet}
   </Frame>;
 }

@@ -64,6 +64,10 @@ _Avoid_: Finalists list, running heats sheet, start list
 The Final tab's one button after a heat fix (a disqualification, or a fixed time, order or wristband) changes who is in the fastest 6 of a final already made. Its callout names who leaves and who joins; the button removes the leavers (with their Here or Absent mark) and adds the joiners with no mark. Finalists who stay keep their marks, and a runner called up stays while their heat result still ranks. It is offered until the final's finishing order is recorded, and writes an audit note.
 _Avoid_: Refresh the final, remake the final
 
+**Fix the finishing order**:
+The button on a heat's Correct number when the new number is already in that heat (two children's times mixed up). It opens a sheet that swaps the two children's places, each taking the other's time, and writes an audit note; both need a place. The Final tab then offers Update the line-up if the fastest 6 changed.
+_Avoid_: Swap numbers, swap times
+
 **Results without a final**:
 A zone lead's call, on an event with heats, to award its medals to the 3 fastest heat times instead of running its final.
 _Avoid_: Skip final, cancel final, no final, heat-time medals
