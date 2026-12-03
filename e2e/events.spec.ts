@@ -167,6 +167,20 @@ test('a lead switches an event between Heats then final and Timed in two taps: i
   await expect(page).toHaveURL(new RegExp(`/results/${locked}`));
 });
 
+// Confirming would switch every event of the shared test day, so the spec stops at Cancel; tests/event-format.test.ts proves the save.
+test('Events offers one control to switch all events to Timed: it opens a confirm sheet that Cancel closes without saving',async({page},info)=>{
+  const code=await ownCode(),name=ownName('All timed');
+  await ownEvent(page.request,code,name);
+  await page.addInitScript(value=>localStorage.setItem('msf:token',value),process.env.E2E_OWNER_TOKEN!);
+  await page.goto('/day/events');
+  const sheet=page.getByRole('dialog',{name:'Switch all events to Timed',exact:true});
+  await press(page.getByRole('button',{name:'Switch all events to Timed',exact:true}));
+  await expect(sheet.getByText(/events will have no heats/)).toBeVisible();
+  expect(await lookProblems(page)).toEqual([]);await page.screenshot({path:info.outputPath('format-all.png')});
+  await press(sheet.getByRole('button',{name:'Cancel',exact:true}));
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button',{name:`Heats then final · ${name} · Girl Cubs`,exact:true})).toBeVisible();
+});
 test('a refused Switch off says Not saved in the event\'s sheet, which stays open',async({page},info)=>{
   const code=await ownCode(),name=ownName('Refused sprint');
   await ownEvent(page.request,code,name,'Girl Cubs','timed');
