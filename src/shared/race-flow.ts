@@ -327,14 +327,17 @@ export function finalConfirm(group:FinalGroup) {
 const ownIssues=(group:Pick<RaceGroup,'event'>,issues:readonly DayLeadItem[])=>issues.filter(item=>item.event.code===group.event.code);
 /** The check sheet a lead's Confirm the medals opens on this card, shown only once nothing of the event is in To check. */
 export const medalsToConfirm=(group:Pick<RaceGroup,'event'|'medalsWaiting'>,issues:readonly DayLeadItem[])=>!ownIssues(group,issues).length && group.medalsWaiting?.stage||null;
+/** Every heat so far is saved and nothing holds the final back: the lead's Make the final. A lead's Action required counts it (`actionRequired`). */
+export const finalToMake=(group:Pick<RaceGroup,'finalAvailable'|'finalReason'>)=>group.finalAvailable && !group.finalReason;
 /**
  * A lead's card status line: the event's To check line first, then what its medals wait on, "Medals decided" once
- * confirmed, else the final's line or each race's state.
+ * confirmed, then the final waiting to be made, else the final's line or each race's state.
  */
-export function leadLine(group:Pick<RaceGroup,'event'|'races'|'heatsOpen'|'medalsDecided'|'medalsWaiting'>,issues:readonly DayLeadItem[]) {
+export function leadLine(group:Pick<RaceGroup,'event'|'races'|'heatsOpen'|'medalsDecided'|'medalsWaiting'|'finalAvailable'|'finalReason'>,issues:readonly DayLeadItem[]) {
   const own=ownIssues(group,issues),stage=medalsToConfirm(group,issues);
   if(own.length) return issueLine(own);
   if(stage) return stage==='final'?'Final saved · confirm the medals':'Every race saved · confirm the medals after the last race';
+  if(finalToMake(group)) return 'All heats saved · make the final';
   return group.medalsDecided?'Medals decided':leadFinalLine(group)??groupStatus(group,'lead');
 }
 /** A lead's card words for an event, the same on Races and Results: "No races yet" before its first race, then the lead's line. */
@@ -350,8 +353,8 @@ export function cardProblems(group:Pick<RaceGroup,'event'|'finalReason'>,issues:
 }
 /** A Results card's colour: Done once the medals are decided, Running once a race is made, else Not started. */
 export const cardState=(group:Pick<RaceGroup,'races'|'medalsDecided'>):EventState=>group.medalsDecided?'done':group.races.length?'running':'not-started';
-/** An event in a lead's Action required, on Races and on Results: it has races, and an open issue or medals waiting on the lead. */
-export const actionRequired=(group:Pick<RaceGroup,'event'|'races'|'medalsWaiting'>,issues:readonly DayLeadItem[])=>group.races.length>0 && (ownIssues(group,issues).length>0 || !!group.medalsWaiting);
+/** An event in a lead's Action required, on Races and on Results: it has races, and an open issue, medals or a final waiting on the lead. */
+export const actionRequired=(group:Pick<RaceGroup,'event'|'races'|'medalsWaiting'|'finalAvailable'|'finalReason'>,issues:readonly DayLeadItem[])=>group.races.length>0 && (ownIssues(group,issues).length>0 || !!group.medalsWaiting || finalToMake(group));
 /** A lead's sections: Action required (`ready`, by `actionRequired`); the rest as for everyone. */
 export function leadSections(groups:readonly RaceGroup[],issues:readonly DayLeadItem[]) {
   const listed=groups.filter(group=>group.races.length);

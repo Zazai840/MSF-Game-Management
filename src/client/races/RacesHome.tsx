@@ -1,7 +1,7 @@
 import { eventTitle } from '../../shared/day.js';
 import { useEffect,useState } from 'react';
 import type { DayLeadItem,ResultsRead,ResultsTarget } from '../../shared/lead-results.js';
-import { cardProblems,finalMade,groupStatus,leadCardLine,leadSections,medalsToConfirm,raceSections,volunteerFinalLine,type RaceGroup,type RacesRead,type Role,type Step } from '../../shared/race-flow.js';
+import { cardProblems,finalMade,finalToMake,groupStatus,leadCardLine,leadSections,medalsToConfirm,raceSections,volunteerFinalLine,type RaceGroup,type RacesRead,type Role,type Step } from '../../shared/race-flow.js';
 import { api,homeTabOf,StaleRequest,type HomeTab } from '../api.js';
 import { failureLine } from '../../shared/request-failure.js';
 import { racesLive,useLive } from '../live.js';
@@ -62,6 +62,7 @@ export function RacesHome({tab,onTab,role,gone,onRace,onResults}:{tab:HomeTab;on
       {problems?.buttons.map((button,index)=><button key={index} type="button" className="rz-btn rz-btn--primary rz-btn--block" onClick={()=>onResults(button.target)}>{button.label.replace(' · ',' · ')/* words that take two rows break after the dot, not before it */}</button>)}
       {problems && problems.more>0 && <button type="button" className="rz-heat-reason" onClick={()=>onResults({event:group.event})}>{problems.more} more</button>}
       {confirm && <button type="button" className="rz-btn rz-btn--primary rz-btn--block" onClick={()=>onResults({event:group.event,stage:confirm})}>Confirm the medals</button>}
+      {role==='lead' && !problems?.buttons.length && !confirm && finalToMake(group) && <button type="button" className="rz-btn rz-btn--primary rz-btn--block" onClick={()=>setConfirming(group.event.code)}>Make the final</button>}
       {group.races.length>0 && <HeatChips races={group.races} role={role} nextHeat={group.nextHeat} onRace={onRace}
         onAdd={group.heatsOpen?()=>setCreating({eventCode:group.event.code,kind:'heat',number:group.nextHeat,direct:true}):undefined}
         onFinal={role==='lead' && group.finalAvailable?()=>setConfirming(group.event.code):undefined}

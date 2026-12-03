@@ -17,7 +17,7 @@ import { JobCard,JobChoice,LeadCode,RoleSheet } from './races/RoleSheet.js';
 // A failed load (often an old page after a deploy) reloads the app; until then Opening Lead stays.
 const Lead = lazy(()=>import('./lead/Lead.js').catch(()=>{reloadApp();return new Promise<never>(()=>{});}));
 /** `role`: the role the server last heard from this phone today, or null. */
-interface HomeRead { phone:Phone; needsYou?:number; role:Role|null }
+interface HomeRead { phone:Phone; needsYou?:number; actionRequired?:number; role:Role|null }
 /** The address showing now: its path and query. */
 const address=()=>location.pathname+location.search;
 /** What the next Back (one the app made itself) does in place of opening the screen it lands on. */
@@ -142,7 +142,7 @@ export function App() {
       if(view.kind==='race') return <Screen screen="Race"><RaceShell key={view.id} raceId={view.id} step={view.step} role={role} avatar={avatar} onRole={()=>setRoleSheet(true)} onBack={toRaces} onGone={line=>{setGone(line);toRaces();}}
         onRace={toRace} onSaved={saved=>{showToast({message:saved.message,saved});pickTab(saved.tab);toRaces();}} onResults={toResults} onOpen={next=>go(next)} onPage={code=>go({kind:'race-page',code,raceId:view.id},{replace:true})}/>{sheet}</Screen>;
       return <Screen screen="Races" wide>{bar}<RacesHome tab={homeTab} onTab={pickTab} role={role} gone={gone} onRace={toRace}
-        onResults={toResults}/>{isLead && <LeadsBar current="Races" onOpen={next=>go(next)}/>}{sheet}</Screen>;
+        onResults={toResults}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
     }
     // Back goes where the lead came from; with no history, up a level. A non-lead goes back to Races. Two levels (after a
     // delete) goes back past the race too: to its entry first, then on from there as its own Back would.
@@ -153,7 +153,7 @@ export function App() {
     };
     // The job sheet sits beside the lead screen's root, so it brings its own.
     // Every lead screen has the lead's bar; someone with no lead access has none.
-    return <LeadFrame.Provider value={{avatar,onBack:()=>back(),bar:isLead && <LeadsBar current={barTabOf(view)} onOpen={next=>go(next)}/>}}>
+    return <LeadFrame.Provider value={{avatar,onBack:()=>back(),bar:isLead && <LeadsBar current={barTabOf(view)} actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}}>
       {isLead?<Suspense fallback={<Opening words="Opening Lead…"/>}><Lead key={home.phone.dayId} view={view} target={target} onOpen={(next,options)=>go(next,options)} onBack={back} onChanged={()=>void refresh()}/></Suspense>
         :<LeadAccess onLead={async()=>{await refresh();choose('lead');}}/>}
       {sheet && <div className="rz-screen rz-zone-running">{sheet}</div>}

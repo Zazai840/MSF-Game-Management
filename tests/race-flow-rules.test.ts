@@ -1,7 +1,7 @@
 import { expect,test } from 'vitest';
 import { eventTitle } from '../src/shared/day.js';
 import type { DayLeadItem } from '../src/shared/lead-results.js';
-import { alreadyDoneLine,heldRole,raceNeed,raceNeeds,raceNeedsFor,stepBlocker,surplusTimes,timerQuestion,cardProblems,cardState,changedLine,tieHold,chipLabel,emptyRaceLine,chipState,finalConfirm,groupDone,groupStatus,leadCardLine,leadFinalLine,leadSections,raceName,raceSections,stepPeople,volunteerFinalLine,type RaceFlowRead,type RaceGroup,type RaceSummary,type StepStatus } from '../src/shared/race-flow.js';
+import { alreadyDoneLine,heldRole,raceNeed,raceNeeds,raceNeedsFor,stepBlocker,surplusTimes,timerQuestion,cardProblems,cardState,changedLine,tieHold,chipLabel,emptyRaceLine,chipState,finalConfirm,groupDone,groupStatus,finalToMake,leadCardLine,leadFinalLine,leadSections,raceName,raceSections,stepPeople,volunteerFinalLine,type RaceFlowRead,type RaceGroup,type RaceSummary,type StepStatus } from '../src/shared/race-flow.js';
 import { childCount,entryWords,legsText,runsShortLine,teamListOf,type RelayTeam } from '../src/shared/teams.js';
 const status=(state:StepStatus['state'],count=state==='not started'?0:1):StepStatus=>({state,count,expected:null,version:1,by:null,at:null,doneBy:null,doneAt:null});
 const race=(id:string,steps:RaceSummary['steps'],state:RaceSummary['state']='in progress'):RaceSummary=>({id,kind:'heat',number:1,state,steps,blocker:null});
@@ -115,6 +115,20 @@ test('only a lead is offered the final: a volunteer\'s card says who makes it, a
   }
   expect(finalConfirm(cubs([saved(1),saved(2),saved(3)]))).toEqual({title:'Have all Girl Cubs heats run?',text:'3 heats saved. The final takes the fastest 6, and no more heats can be added.'});
   expect(finalConfirm(cubs([saved(1)])).text).toBe('1 heat saved. The final takes the fastest 6, and no more heats can be added.');
+});
+// MSG2-5 piece 3: a lead is not prompted to make a final after the heats, only when medals wait (zone lead feedback, 16/12).
+test('a lead\'s Action required holds an event whose heats are all saved and whose final can be made, and says so',()=>{
+  const saved={runners:status('done'),positions:status('done'),times:status('done')};
+  const ready=group('cubs',[race('a',saved,'saved')],true) as RaceGroup;
+  const held={...ready,finalReason:{raceId:'a'}} as unknown as RaceGroup;
+  expect(finalToMake(ready)).toBe(true);
+  expect(finalToMake(held)).toBe(false);
+  expect(leadSections([ready],[]).ready.map(item=>item.event.code)).toEqual(['cubs']);
+  expect(leadCardLine(ready,[])).toBe('All heats saved · make the final');
+  // No final to make (still running, or timed): in progress as before.
+  const running=group('cubs',[race('a',{runners:status('in progress'),positions:status('not started'),times:status('not started')})]);
+  expect(leadSections([running],[]).ready).toEqual([]);
+  expect(leadCardLine(group('cubs',[race('a',saved,'saved')]),[])).not.toContain('make the final');
 });
 test('a relay is listed once it has a heat, as any event is: teams typed ahead with no heats give it no card',()=>{
   const relay=(code:string,races:RaceSummary[]=[])=>({...group(code,races),event:{code,relay:true}}) as unknown as RaceGroup;

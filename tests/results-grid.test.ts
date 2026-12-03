@@ -38,14 +38,15 @@ test('a Results card gives the same status words and colour as its Races card, a
   expect(card('R7').card).toMatchObject({state:'running',line:'Heat 2 in progress · Heat 1 saved'});
   expect(card('R16').card).toMatchObject({state:'running',line:'Heat 1: 1 time to check'});
   expect(card('R6').card).toEqual({state:'not-started',line:'No races yet',actionRequired:false});
-  // A problem (R16) and medals that wait (R4) are in Action required on both screens; a running event (R7) is not.
-  expect(await actionRequired()).toEqual(['R4','R16']);
+  // A problem (R16), medals that wait (R4) and a final to make (R5, every heat saved) are in Action required on both screens; a running event (R7) is not.
+  expect(card('R5').card).toMatchObject({state:'running',line:'All heats saved · make the final',actionRequired:true});
+  expect(await actionRequired()).toEqual(['R4','R5','R16']);
   expect((await call(lead,'/api/lead/events/R4/complete-stage',{stage:'final'})).statusCode).toBe(200);
   expect((await call(people.owner.token,'/api/day/events/R5/enabled',{enabled:false})).statusCode).toBe(200);
   const after=await read();
   expect(after.card('R4').card).toEqual({state:'done',line:'Medals decided',actionRequired:false});
-  expect(await actionRequired()).toEqual(['R16']);
+  expect(await actionRequired()).toEqual(['R5','R16']);
   expect(after.card('R5').event.enabled).toBe(false);
   expect(after.card('R5').card.state).toBe('running');
-  expect(after.card('R5').card.line).toMatch(/Heat 1 saved/);
+  expect(after.card('R5').card.line).toBe('All heats saved · make the final');
 });

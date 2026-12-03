@@ -52,18 +52,18 @@ test('a timed event with every race so far saved waits on Event complete, in the
   // Girl Cubs 60m (R5) with a heat saved and no final.
   await setup.record(volunteer,'R5',[3001,3002],[1100,1200]);
   let now=await home();
-  expect(now.ready).toEqual(['R7']);
+  expect(now.ready).toEqual(['R5','R7']);
   expect(now.card('R7')).toEqual({line:'Every race saved · confirm the medals after the last race',confirm:'event'});
-  expect(now.inProgress).toContain('R5');
+  expect(now.card('R5').line).toBe('All heats saved · make the final');
   // Another heat is running: the medals wait on it, not on the lead.
   await setup.checkIn(volunteer,'R7',[5,6]);
   now=await home();
-  expect(now.ready).toEqual([]);
+  expect(now.ready).toEqual(['R5']);
   expect(now.card('R7')).toEqual({line:'Heat 3 in progress · Heats 1 and 2 saved',confirm:null});
   await setup.record(volunteer,'R7',[5,6],[1080,1180]);
   // Then the final is saved: the 60m comes before the hurdles, as in the day's programme.
   await savedFinal();
-  expect((await home()).ready).toEqual(['R4','R7']);
+  expect((await home()).ready).toEqual(['R4','R5','R7']);
   await complete('R7','event');await complete('R5','no-final');
   now=await home();
   expect(now.ready).toEqual(['R4']);

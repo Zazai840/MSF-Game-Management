@@ -80,6 +80,7 @@ html { scroll-padding-bottom: calc(12px + var(--rz-footer-height, 0px)); }
 @media (prefers-reduced-motion: reduce) { .rz-spinner { animation-duration: 3s; } }
 /* The Updated-at line sits centred, in a footer or at the foot of a list. */
 .rz-refresh { display: block; text-align: center; }
+.rz-leads-bar .rz-tab-count::after { content: attr(data-count); }
 /* Races' footer is one row: "Updated at" over the time at the left, New race in the rest of the row. */
 .rz-footer--home { flex-direction: row; align-items: center; gap: var(--space-12); }
 .rz-footer--home > .rz-refresh { text-align: left; white-space: nowrap; }
@@ -145,6 +146,8 @@ html { scroll-padding-bottom: calc(12px + var(--rz-footer-height, 0px)); }
 .rz-leads-bar { position: sticky; bottom: 0; overflow: hidden; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 var(--gutter) env(safe-area-inset-bottom, 0px); background: var(--navy); color: var(--on-navy); }
 .rz-leads-bar button { position: relative; min-height: var(--size-action); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); border: var(--space-4) solid transparent; border-radius: var(--radius-tab); background: none; background-clip: padding-box; color: inherit; font-family: var(--font-body); font-size: 13px; line-height: 1.2; font-weight: 700; outline-offset: -4px; }
 .rz-leads-bar button[data-lit] { color: var(--navy); }
+/* The Results tab's count, drawn from data-count so the tab's name stays "Results" (the count is the Action required section's length, which a screen reader reaches there): gold with navy words (the approved gold badge), at the icon's top corner so the tab keeps its two rows. */
+.rz-leads-bar .rz-tab-count { position: absolute; top: var(--space-4); left: calc(50% + var(--space-8)); min-width: var(--space-20); padding: 0 var(--space-6); border-radius: var(--radius-pill); background: var(--gold); color: var(--navy); font-size: 12px; line-height: var(--space-20); text-align: center; }
 .rz-leads-bar .rz-tab-cell { --cell-inset: var(--gutter); bottom: env(safe-area-inset-bottom, 0px); border: var(--space-4) solid transparent; border-radius: var(--radius-tab); background: var(--on-navy); background-clip: padding-box; }
 /* Tabs with a sliding cell (SlidingTabs.tsx): one cell behind the buttons marks the current tab. It has one tab's width, from the number of tabs (--tabs), the set's side inset (--cell-inset) and the gap between its tabs (--cell-gap); --tab moves it by whole tabs. Only the cell moves: the screen changes at once. */
 .rz-tab-cell { position: absolute; top: 0; bottom: 0; left: var(--cell-inset, 0px); width: calc((100% - 2 * var(--cell-inset, 0px) - (var(--tabs) - 1) * var(--cell-gap, 0px)) / var(--tabs)); transform: translateX(calc(var(--tab) * (100% + var(--cell-gap, 0px)))); pointer-events: none; }
