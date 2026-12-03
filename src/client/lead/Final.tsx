@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { callUpLabel,openCallUp,placeFree,type FinalResults } from '../../shared/finals.js';
+import { callUpLabel,lineUpChangeLine,openCallUp,placeFree,type FinalResults } from '../../shared/finals.js';
 import { needsCheck,resultLabel,resultName,teamLine,teamWristbands,type LeaderboardRow,type ResultEntry } from '../../shared/results-rules.js';
 import type { EventResultsRead } from '../../shared/lead-results.js';
 import { api } from '../api.js';
@@ -9,7 +9,7 @@ import type { RaceEntry } from '../../shared/races.js';
 import { entryNoun } from '../../shared/teams.js';
 import { toastLine } from '../../shared/toast-lines.js';
 import { useToast } from '../races/Toast.js';
-import { ErrorCallout,Star } from '../races/parts.js';
+import { Callout,ErrorCallout,Star } from '../races/parts.js';
 import { resultAuditNotes } from '../../shared/result-notes.js';
 import { clock } from '../../shared/clock.js';
 import type { AuditNote } from '../../shared/rulings.js';
@@ -31,7 +31,13 @@ export function Final({event,final,notes,onSaved,onRunner}:{event:DayEvent;final
     catch(error) {setError(error);}
     finally {setBusy(false);}
   }
-  const next=openCallUp(final);
+  async function updateLineUp(expectedJoining:string[]) {
+    setBusy(true);setError(null);
+    try {onSaved(await api<EventResultsRead>(`lead/events/${encodeURIComponent(event.code)}/update-line-up`,{expectedJoining}));toast({message:toastLine({kind:'line-up-updated'})});}
+    catch(error) {setError(error);}
+    finally {setBusy(false);}
+  }
+  const next=openCallUp(final),change=final.lineUpChange;
   // A line-up entry as it is in the final now, else as it was when last there (an Absent one).
   const finalist=(id:string,copy?:RaceEntry)=>{const runner=final.runners.find(runner=>runner.id===id)??copy;return runner && resultEntry({id:final.raceId},runner);};
   const absent=(entry:{absent:boolean})=>entry.absent?'Absent · no final place':'';
@@ -44,6 +50,9 @@ export function Final({event,final,notes,onSaved,onRunner}:{event:DayEvent;final
   };
   return <>
     {error!==null && <ErrorCallout error={error} action="save"/>}
+    {/* A heat fix changed who qualifies: said first, with its one button, until the finishing order is recorded. */}
+    {change && <Callout status message={<><strong>A heat fix changed the line-up.</strong> {lineUpChangeLine(change.leaving.map(entry=>who(finalist(entry.finalEntryId,entry.runner)??{wristband:entry.heatWristband})),change.joining.map(row=>resultName(row)))}.</>}
+      actions={<button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void updateLineUp(change.joining.map(row=>row.entryId))}>{busy?'Saving…':'Update the line-up'}</button>}/>}
     {final.leaderboard.length?<ol className="rz-lead-rows" aria-label="Final leaderboard">{final.leaderboard.map(row=><li key={row.entryId}>
       <button type="button" className="rz-lead-row" aria-label={`${resultLabel(row)} · Final`} onClick={()=>onRunner(row)}>
         <span className="rz-lead-row__place">{row.medalPlace?<span className="rz-lead-row__medal"><Star/><span>{row.position}</span></span>:row.position?ordinal(row.position):'-'}</span>

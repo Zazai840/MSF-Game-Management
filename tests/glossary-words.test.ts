@@ -18,6 +18,8 @@ const allowed:Array<{word:string;in?:string;reason:string}>=[
   {word:'remove',reason:'deleting a runner or a phone from its list; Take off is only a team taken out of a heat at check-in'},
   // Spec #194 left Results, Day setup and the relay screens as they were: their words change with their own spec.
   {word:'line-up',in:lead,reason:"a final's line-up, fastest first, the glossary's Finals line-up"},
+  {word:'line-up',in:'src/shared/finals.ts',reason:"the Final tab's callout and refusal say a final's line-up, the glossary's Update the line-up"},
+  {word:'line-up',in:'src/shared/toast-lines.ts',reason:"the toast after Update the line-up"},
   {word:'comment',in:lead,reason:"lead-only rulings keep their Comment box (an audit note's comment)"},
   {word:'Official',in:lead,reason:"lead-only Results keeps its Official leaderboard"},
 ];

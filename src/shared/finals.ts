@@ -9,7 +9,11 @@ export interface FinalEntry { finalEntryId:string; heatRaceId:string; heatEntryI
 export interface FinalAddition { runner:RaceEntry; absent:boolean; wasHere?:boolean; replacesEntryId?:string }
 export interface FinalField { generation:string; entries:FinalEntry[]; additionalEntries?:FinalAddition[]; hasRun:boolean; heatsComplete:boolean }
 export interface FinalPresence { generation:string; hasRun:boolean;heatsComplete:boolean;entries:Array<{finalEntryId:string;wristband:number|null;team?:TeamEntry['team'];legs?:TeamEntry['legs'];seed:number|null;absent:boolean;calledUp:boolean}> }
+/** A heat fix that moved the fastest 6 after the final was made: the line-up entries that no longer qualify, and the heat rows that now do. */
+export interface LineUpChange { leaving:FinalEntry[]; joining:LeaderboardRow[] }
 export interface FinalResults extends FinalField { raceId:string; runners:readonly RaceEntry[]; leaderboard:LeaderboardRow[]; nextCallUp:LeaderboardRow|null; vacancy:FinalEntry|null;
+  /** What `Update the line-up` would change, or null when the line-up still matches the heats or its finishing order is recorded (see `lineUpChange`). */
+  lineUpChange:LineUpChange|null;
   /** Attendance has been published (an individual Here or Absent, or a relay child Here), or a finishing order recorded. */
   started:boolean }
 /**
@@ -31,6 +35,24 @@ export function finalRows(state:EventState,race:ResultsRace):LeaderboardRow[] {
   for(const [index,row] of eligible.entries()) {row.position=index+1;row.highlighted=index<3;if(index<3) row.medalPlace=(index+1) as 1|2|3;}
   return [...eligible,...rows.filter(row=>row.status!=='Finished')];
 }
+/** Who a line-up entry stands for in the heats: a team, or the wristband it ran the heats with. */
+const entryHolder=(entry:FinalEntry)=>entry.runner && isTeamEntry(entry.runner)?`team:${entry.runner.team.id}`:`wristband:${entry.heatWristband}`;
+/**
+ * What a heat fix (a disqualification, or a fixed time, order or wristband) did to a final that has not run and has no
+ * finishing order, or null. `ranked` is the heats' ranked rows, fastest first. A qualifier leaves when it is no longer
+ * among the fastest 6 or its heat entry now belongs to another child; a call-up leaves only when its heat entry no longer
+ * ranks, since a call-up is outside the fastest 6 by design. Anyone in the fastest 6 who is not in the line-up joins.
+ */
+export function lineUpChange(final:Pick<FinalField,'entries'|'additionalEntries'|'hasRun'|'heatsComplete'>,orderRecorded:boolean,ranked:readonly LeaderboardRow[]):LineUpChange|null {
+  if(!final.heatsComplete || final.hasRun || orderRecorded) return null;
+  const key=(row:LeaderboardRow)=>`${row.raceId}:${row.entryId}:${resultHolder(row)}`;
+  const rows=ranked.filter(row=>row.position!==null),top=rows.slice(0,6),topKeys=new Set(top.map(key)),rankedKeys=new Set(rows.map(key));
+  const leaving=final.entries.filter(entry=>!(entry.kind==='qualifier'?topKeys:rankedKeys).has(`${entry.heatRaceId}:${entry.heatEntryId}:${entryHolder(entry)}`));
+  const inLineUp=new Set(final.entries.map(entry=>`${entry.heatRaceId}:${entry.heatEntryId}:${entryHolder(entry)}`));
+  const added=new Set((final.additionalEntries||[]).map(entry=>isTeamEntry(entry.runner)?`team:${entry.runner.team.id}`:`wristband:${entry.runner.wristband}`));
+  const joining=top.filter(row=>!inLineUp.has(key(row)) && !added.has(resultHolder(row)));
+  return leaving.length||joining.length?{leaving,joining}:null;
+}
 export function finalResults(state:EventState,heats:readonly LeaderboardRow[]):FinalResults|null {
   const race=state.races.find(race=>race.kind==='final'&&!race.deleted);
   if(!race?.final) return null;
@@ -42,7 +64,8 @@ export function finalResults(state:EventState,heats:readonly LeaderboardRow[]):F
   const nextCallUp=heats.find(row=>row.position!==null && !used.has(`${row.raceId}:${row.entryId}`) && !race.runners.some(runner=>resultHolder(resultEntry(race,runner))===resultHolder(row)))??null;
   const started=race.final.hasRun || !!(race.finish?.order.length || race.finish?.didNotFinish.length) || [...race.final.entries,...race.final.additionalEntries||[]].some(entry=>entry.absent || entry.wasHere)
     || race.runners.some(runner=>isTeamEntry(runner) && runner.legs.some(leg=>leg.here));
-  return {...race.final,raceId:race.id,runners:race.runners,leaderboard:finalRows(state,race),nextCallUp,vacancy,started};
+  const orderRecorded=!!(race.finish?.order.length || race.finish?.didNotFinish.length);
+  return {...race.final,raceId:race.id,runners:race.runners,leaderboard:finalRows(state,race),nextCallUp,vacancy,started,lineUpChange:lineUpChange(race.final,orderRecorded,heats)};
 }
 /** A finalist's place in the line-up at the final's check-in: "1st fastest", "Called up" or "Added". */
 /** A final still taking call-ups and added teams: its heats are complete and it has not run. */
@@ -71,3 +94,10 @@ export const addedToFinal=(entry:Pick<FinalPresence['entries'][number],'seed'>)=
 /** A final's runner changed at the start line, as the phone says it and its audit note does: "replaced 2003 with 2050", or on an Added row "corrected 2050 to 2052". */
 export const runnerChangeLine=(added:boolean,from:number|null,to:number)=>added?`corrected ${from} to ${to}`:`replaced ${from} with ${to}`;
 export const seedLabel=(entry:Pick<FinalPresence['entries'][number],'calledUp'|'seed'>)=>entry.calledUp?'Called up':addedToFinal(entry)?'Added':`${ordinal(entry.seed!)} fastest`;
+/** The line-up change as the callout and its audit note say it: "2011 and 2020 leave the line-up; 2031 and 2040 join". */
+export const lineUpChangeLine=(leaving:readonly string[],joining:readonly string[])=>{
+  const list=(names:readonly string[])=>names.length<2?names.join(''):`${names.slice(0,-1).join(', ')} and ${names.at(-1)}`;
+  return [leaving.length&&`${list(leaving)} ${leaving.length>1?'leave':'leaves'} the line-up`,joining.length&&`${list(joining)} ${joining.length>1?'join':'joins'}`].filter(Boolean).join('; ');
+};
+/** "Update the line-up" refused, on the phone and the server, once the finishing order is recorded or when there is nothing to update. */
+export const noLineUpChangeLine='The line-up already matches the heats';
