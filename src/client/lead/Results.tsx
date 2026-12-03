@@ -3,7 +3,7 @@ import { reopenLabel,stageView } from './ConfirmTheMedals.js';
 import { dayExportLine,type InputRunning,type StageCheckSheet } from '../../shared/stages.js';
 import { DeletedRaces,RaceRows } from './DeletedRaces.js';
 import { Fragment,useEffect,useState } from 'react';
-import type { ResultsGridRead,EventResultsRead,ResultsTarget } from '../../shared/lead-results.js';
+import { resultsSection,resultsSections,type ResultsGridRead,type EventResultsRead,type ResultsTarget } from '../../shared/lead-results.js';
 import { eventItems,raceItems } from '../../shared/to-check.js';
 import { RaceProblems } from './RaceProblems.js';
 import { RacePage } from './RacePage.js';
@@ -175,14 +175,15 @@ function LiveRaces({races,detail,onRace}:{races:EventResultsRead['results']['rac
 
 type GridEvent=ResultsGridRead['groups'][number]['events'][number];
 /**
- * The Results list: Action required (Races' rule, from the read), Running and Done, each in programme order and
+ * The Results list: Action required (Races' rule, from the read), Running, Final to run and Done (`resultsSection`), each in programme order and
  * left out when empty; then the events with no races under one closed line. A card is worded and coloured as its Races card.
  */
 function EventGrid({list,error,updated,onRefresh,onOpen}:{list:ResultsGridRead|null;error:unknown;updated:string;onRefresh:()=>void;onOpen:(view:View)=>void}) {
-  const events=list?.groups.flatMap(group=>group.events)??[],started=events.filter(item=>item.card.state!=='not-started'),idle=events.filter(item=>item.card.state==='not-started');
-  const sections=[['Action required',started.filter(item=>item.card.actionRequired)],['Running',started.filter(item=>!item.card.actionRequired && item.card.state==='running')],['Done',started.filter(item=>!item.card.actionRequired && item.card.state==='done')]] as const;
-  const cards=(items:readonly GridEvent[])=><ul className="rz-events">{items.map(({event,card,latestNoteAt})=><li key={event.id}>
-    <button type="button" className={`rz-event rz-event--${card.state==='not-started'?'idle':card.state}`} onClick={()=>onOpen({kind:'event',code:event.code})}>
+  const events=list?.groups.flatMap(group=>group.events)??[];
+  const inSection=(title:typeof resultsSections[number])=>events.filter(item=>resultsSection(item)===title),idle=inSection('Not started');
+  const sections=resultsSections.filter(title=>title!=='Not started').map(title=>[title,inSection(title)] as const);
+  const cards=(items:readonly GridEvent[])=><ul className="rz-events">{items.map(({event,card,latestNoteAt,status,decidedWithoutFinal})=><li key={event.id}>
+    <button type="button" className={`rz-event rz-event--${card.state==='not-started'?'idle':card.state}${resultsSection({status,decidedWithoutFinal,event,card})==='Final to run'?' rz-event--final':''}`} onClick={()=>onOpen({kind:'event',code:event.code})}>
       <span className="rz-event__head"><span className="rz-event__name">{eventTitle(event)}</span><span className="rz-code-tag">{event.code}</span></span>
       <span className="rz-event__status">{card.state==='done' && <Icon name="check"/>}{card.line}{!event.enabled?' · Switched off':''}</span>
       {latestNoteAt && <span className="rz-event__status">Latest note {clock(latestNoteAt)}</span>}

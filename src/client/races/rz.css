@@ -426,6 +426,7 @@ html[data-keyboard="open"] .rz-footer--docked { position: fixed; top: 0; bottom:
 .rz-event--running { box-shadow: inset 0 0 0 2px var(--navy); }
 .rz-event--running .rz-event__status { color: var(--navy); }
 .rz-event--running .rz-event__status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--zone); box-shadow: 0 0 0 1.5px var(--navy); }
+.rz-event--final { box-shadow: inset 0 0 0 2px var(--gold); }
 .rz-event--done { background: var(--navy); box-shadow: none; color: var(--on-navy); }
 .rz-event--done .rz-event__status { color: var(--on-navy); }
 .rz-event--idle { background: transparent; box-shadow: none; border: 1.5px dashed var(--line-strong); }

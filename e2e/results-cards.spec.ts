@@ -116,3 +116,20 @@ test('a running card whose line wraps keeps its state dot round',async({page})=>
     expect(dot).toEqual(['8px','8px']);
   } finally {await cleanUp(page,races);}
 });
+
+test('an event with its heats complete and its final still to run sits under Final to run, between Running and Done, with a gold ring',async({page},info)=>{
+  const code=await ownCode(),name=ownName('Final to run'),token=process.env.E2E_OWNER_TOKEN!;
+  await ownEvent(page.request,code,name,'Boy Scouts');
+  const heat=await recordRace(page.request,token,code,[3071,3072],[1200,1300],[3071,3072]);
+  expect((await page.request.post('/api/races',{headers:headers(),data:{eventCode:code,kind:'final'}})).ok()).toBe(true);
+  try {
+    await page.addInitScript(owner=>localStorage.setItem('msf:token',owner),token);
+    await page.goto('/results');
+    const section=page.getByRole('region',{name:'Final to run',exact:true});
+    await expect(section.getByRole('button').filter({hasText:name})).toHaveCount(1);
+    await expect(page.getByRole('region',{name:'Running',exact:true}).getByRole('button').filter({hasText:name})).toHaveCount(0);
+    expect(await resultsCard(page,code).evaluate(element=>getComputedStyle(element).boxShadow)).toContain('rgb(255, 184, 0)');
+    expect(await lookProblems(page)).toEqual([]);
+    await page.screenshot({path:info.outputPath('results-final-to-run.png'),fullPage:true});
+  } finally {await cleanUp(page,[heat]);}
+});

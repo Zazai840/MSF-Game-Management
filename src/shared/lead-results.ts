@@ -29,3 +29,19 @@ export interface SavedVersion { part:RacePartName; version:number; author:string
  * `deletion` is who deleted a deleted race (or called its re-run) and their comment, from its audit note; null when live.
  */
 export interface LeadRaceRead { race:Omit<RaceRead,'final'> & {final?:FinalField}; history:SavedVersion[]; deletion:{by:string;comment:string|null}|null; teams?:RelayTeam[]; relays?:TeamList[] }
+/** The Results list's sections in order; a card sits in the first one it fits, and Not started shows as one closed line. */
+export const resultsSections=['Action required','Running','Final to run','Done','Not started'] as const;
+export type ResultsSection=typeof resultsSections[number];
+type GridCard=ResultsGridRead['groups'][number]['events'][number];
+/**
+ * The section a Results card sits in. Final to run is a heats event whose heats are complete and whose medals are not
+ * decided (its final made, waiting or running); it yields to Action required, which is where a lead's open problem or
+ * medal confirmation must show.
+ */
+export function resultsSection(item:Pick<GridCard,'status'|'decidedWithoutFinal'|'event'|'card'>):ResultsSection {
+  const {card}=item;
+  if(card.state==='not-started') return 'Not started';
+  if(card.actionRequired) return 'Action required';
+  if(card.state==='done') return 'Done';
+  return item.status==='Heats complete - final to run' && item.event.format==='heats' && !item.decidedWithoutFinal?'Final to run':'Running';
+}
