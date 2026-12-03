@@ -38,10 +38,10 @@ test('the export of a final day shows each add, replace and call-up in Finals, N
   await post(priya,`/api/relays/${final.group.event.id}/teams/${team(2).id}`,{raceId:final.race.id,version:team(2).version,legs:[2201,2202,2198,2204],keptWarnings:[2201,2202,2198,2204],reason:{reason:'Did not want to run',text:null}});
 
   const sheets=await readExcelFile((await call(owner,'/api/day/export',{})).rawPayload);
-  // Nothing new: the five sheets and the header rows the export had before this spec.
+  // Nothing new but the Added column (spec: plan piece 5): the five sheets and the header rows the export had before.
   expect(sheets.map(sheet=>sheet.sheet)).toEqual(['Input - Running','Finals','All results','Audit notes','Day details']);
   expect(sheets.map(sheet=>sheet.data[0])).toEqual([
-    ['Event code',null,null,null,null,null,null,null,null,'1st',null,null,'2nd',null,null,'3rd'],
+    ['Event code',null,null,null,null,null,null,null,null,'1st',null,null,'2nd',null,null,'3rd',...Array(19).fill(null),'Added'],
     ['Event code','Event','Section','Final','Seed','Wristband number','Team','Leg','Final position','Attendance / role','Source heat','Heat rank','Original heat wristband','Replaces'],
     ['Event code','Event','Section','Race','Wristband number','Team','Leg','Time','Place in race','Event position','Status','Warning','Note'],
     ['Event code','Time','Who','Action','Comment'],

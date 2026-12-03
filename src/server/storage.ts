@@ -156,6 +156,8 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     -- event with such rows takes its phase from them once, and the rows stay aside under another name. An older
     -- build that runs again later (a roll back) makes the table anew, so the copy set aside before gives way.
     ALTER TABLE events ADD COLUMN IF NOT EXISTS phase text NOT NULL DEFAULT 'racing' CHECK (phase IN ('racing','final','medals','no final'));
+    -- The podium (shared/added-mark.ts) the scoring team marked Added; it counts only while the event's medals still have it.
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS added_podium text;
     DO $$ BEGIN IF to_regclass('event_stages') IS NOT NULL THEN
       UPDATE events e SET phase=CASE
         WHEN EXISTS(SELECT 1 FROM event_stages s WHERE s.event_id=e.id AND s.stage='no-final') THEN 'no final'

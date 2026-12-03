@@ -9,6 +9,7 @@ import { actions,Refusal } from '../access/permissions.js';
 import type { Database } from '../races/records.js';
 import { readEventResults } from '../results/read.js';
 import { reopenHeatsSheet } from '../../shared/results-rules.js';
+import { podiumKey } from '../../shared/added-mark.js';
 import { rulingChange,writeAuditNote } from './records.js';
 import { rulingDetails } from './validation.js';
 export async function readCompletedStages(db:Database,dayId:string):Promise<CompletedStage[]> {
@@ -31,6 +32,20 @@ export function stageRoutes(app:FastifyInstance,pool:pg.Pool) {
       return {status:'saved',...await readEventResults(client,current.dayId,code)};
     });
   });
+}
+/** Marks an event's confirmed medals Added (the scoring team has put them in the scoring database) or takes the mark off; the same answer twice is no change. */
+export function addedRoutes(app:FastifyInstance,pool:pg.Pool) {
+  actions(app,pool)('POST','/api/lead/events/:code/added','Lead',(request,_reply,phone)=>rulingChange(pool,phone,async(client,current)=>{
+    const code=(request.params as {code:string}).code,added=(request.body as {added?:unknown}|null)?.added;
+    if(typeof added!=='boolean') throw new Refusal(400,'Say whether the medals are added');
+    const detail=await readEventResults(client,current.dayId,code);
+    if(!detail.results.inputRunning) throw new Refusal(409,'Confirm the medals first');
+    if(detail.results.added!==added) {
+      await client.query('UPDATE events SET added_podium=$2 WHERE id=$1',[detail.event.id,added?podiumKey(detail.results.inputRunning):null]);
+      await writeAuditNote(client,current,detail.event.id,{action:'mark-added',message:`${current.name} ${added?'marked the medals Added':'took the Added mark off'}`,comment:null,touches:[]});
+    }
+    return {status:'saved',...await readEventResults(client,current.dayId,code)};
+  }));
 }
 /**
  * Completes or reopens one stage of an event, under the caller's day lock. Completing refuses while its check sheet

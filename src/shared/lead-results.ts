@@ -10,7 +10,7 @@ import type { RaceReference,LeadItem,EventResults } from './results-rules.js';
 export interface DayLeadItem extends LeadItem { race?:RaceReference; event:DayEvent }
 /** What Results opens on: a lead item, or only its event; with `stage`, a Races card's Confirm the medals, which opens that screen. */
 export type ResultsTarget=Pick<DayLeadItem,'event'> & Partial<DayLeadItem> & {stage?:Stage};
-export interface EventSummary { needsYou:number; event:DayEvent; status:EventResults['status']; decidedWithoutFinal:boolean; raceCount:number; provisional:boolean; latestNoteAt:string|null }
+export interface EventSummary { needsYou:number; event:DayEvent; status:EventResults['status']; decidedWithoutFinal:boolean; added:boolean; raceCount:number; provisional:boolean; latestNoteAt:string|null }
 export interface ResultsRead { needsYou:DayLeadItem[]; groups:Array<{name:string;events:EventSummary[]}> }
 /** The Results list: each event with its card, coloured and worded as its Races card (`cardState`, `leadCardLine`) and in Action required by Races' rule (`actionRequired`). */
 export interface ResultsGridRead extends ResultsRead { groups:Array<{name:string;events:Array<EventSummary & {card:{state:EventState;line:string;actionRequired:boolean}}>}> }

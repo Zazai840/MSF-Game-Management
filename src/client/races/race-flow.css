@@ -389,6 +389,9 @@ html[data-keyboard="open"] .rz-sheet { max-height: calc(var(--vv-height) - var(-
 /* The Day export line: what the export's Input - Running row holds for this event. */
 .rz-export-line { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .rz-export-line b { margin-right: var(--space-6); color: var(--navy); }
+/* The Added mark: its tag beside a full-width button. */
+.rz-added { margin: 0; display: flex; align-items: center; gap: var(--space-8); }
+.rz-added .rz-btn { flex: 1; }
 /* A relay team as a lead reads it: "Team 5" over its four children in leg order. */
 .rz-team-legs { display: block; font-size: 14px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .rz-lead-row__legs { grid-column: 2 / -1; margin-top: calc(-1 * var(--space-8)); }

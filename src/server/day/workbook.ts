@@ -5,7 +5,7 @@ import { readRace,type StoredRace } from '../races/records.js';
 import { readAuditNotes,readRulings } from '../rulings/records.js';
 import { readCompletedStages } from '../rulings/stages.js';
 import { readTieSettlements } from '../rulings/ties.js';
-import { eventState } from '../results/read.js';
+import { eventState,readAddedPodiums } from '../results/read.js';
 import { readTeamLists,switchedOn } from '../relays/teams.js';
 import { eventResults,type ResultEntry,type ResultTeam,type Section } from '../../shared/results-rules.js';
 import { resultEntry } from '../../shared/leaderboard-row.js';
@@ -25,11 +25,14 @@ function medalTeam(team:ResultTeam,section:Section) {
 const perChild=({wristband,team}:Pick<ResultEntry,'wristband'|'team'>)=>team?team.wristbands.map((child,leg)=>[child,`Team ${team.number}`,leg+1] as const):[[wristband,null,null] as const];
 /** A race entry by id, or the stored copy of one no longer on the race's runner list. */
 const named=(race:StoredRace,id:string,copy?:RaceEntry)=>{const entry=race.parts.runners.value?.find(runner=>runner.id===id)??copy;return entry&&resultEntry(race,entry);};
-/** An event's Input - Running row: J, M and P hold the 1st, 2nd and 3rd; on a relay each medal team's scored child, with its teammates in U-W, AA-AC and AG-AI. */
-export function inputRunningRow(podium:InputRunning,section:Section):Array<string|number|null> {
- if(!podium.teams) return [podium.eventCode,null,null,null,null,null,null,null,null,podium.first,null,null,podium.second,null,null,podium.third];
- const row:Array<string|number|null>=[podium.eventCode,...Array(34).fill(null)];
- podium.teams.forEach((team,index)=>{if(!team) return;const {scored,teammates}=medalTeam(team,section);row[9+index*3]=scored;row.splice(20+index*6,3,...teammates);});
+/** The column after the relay layout's last (AI): "Yes" once the scoring team marked the event's medals Added, else blank. */
+const addedColumn=35;
+/** An event's Input - Running row: J, M and P hold the 1st, 2nd and 3rd; on a relay each medal team's scored child, with its teammates in U-W, AA-AC and AG-AI; then Added. */
+export function inputRunningRow(podium:InputRunning,section:Section,added=false):Array<string|number|null> {
+ const row:Array<string|number|null>=[podium.eventCode,...Array(addedColumn).fill(null)];
+ if(!podium.teams) {row[9]=podium.first;row[12]=podium.second;row[15]=podium.third;}
+ else podium.teams.forEach((team,index)=>{if(!team) return;const {scored,teammates}=medalTeam(team,section);row[9+index*3]=scored;row.splice(20+index*6,3,...teammates);});
+ row[addedColumn]=added?'Yes':null;
  return row;
 }
 /**
@@ -41,14 +44,14 @@ export async function dayWorkbook(client:pg.PoolClient,dayId:string,details:[num
  const ids=(await client.query('SELECT id FROM races WHERE day_id=$1 ORDER BY checked_in_at,id',[dayId])).rows;
  for(const row of ids) races.push(await readRace(client,dayId,row.id));
  const rulings=await readRulings(client,dayId),notes=await readAuditNotes(client,dayId),stages=await readCompletedStages(client,dayId),ties=await readTieSettlements(client,dayId);
- const relays=switchedOn(await readTeamLists(client,dayId));
- const input:SheetData=[['Event code',null,null,null,null,null,null,null,null,'1st',null,null,'2nd',null,null,'3rd']];
+ const relays=switchedOn(await readTeamLists(client,dayId)),added=await readAddedPodiums(client,dayId);
+ const input:SheetData=[['Event code',null,null,null,null,null,null,null,null,'1st',null,null,'2nd',null,null,'3rd',...Array(19).fill(null),'Added']];
  const finals:SheetData=[['Event code','Event','Section','Final','Seed','Wristband number','Team','Leg','Final position','Attendance / role','Source heat','Heat rank','Original heat wristband','Replaces']];
  const all:SheetData=[['Event code','Event','Section','Race','Wristband number','Team','Leg','Time','Place in race','Event position','Status','Warning','Note']];
  for(const event of events){
-  const state=eventState(event,races,rulings,notes.filter(note=>note.eventId===event.id),ties.filter(tie=>tie.eventId===event.id),stages.filter(stage=>stage.eventId===event.id).map(stage=>stage.stage),new Map(),relays);
+  const state=eventState(event,races,rulings,notes.filter(note=>note.eventId===event.id),ties.filter(tie=>tie.eventId===event.id),stages.filter(stage=>stage.eventId===event.id).map(stage=>stage.stage),new Map(),relays,added.get(event.id));
   const results=eventResults(state);
-  if(results.inputRunning) input.push(inputRunningRow(results.inputRunning,event.section));
+  if(results.inputRunning) input.push(inputRunningRow(results.inputRunning,event.section,results.added));
   for(const row of results.allResults) for(const child of perChild(row)) all.push([event.code,event.name,event.section,raceLabel(row.race),...child,row.time===null?null:{value:row.time/100,format:'0.00'},row.place,row.position,row.statuses.join('; '),row.warning||null,row.note||null]);
   for(const field of results.finalRecords){
    const race=races.find(race=>race.id===field.race.id)!;
@@ -65,7 +68,7 @@ export async function dayWorkbook(client:pg.PoolClient,dayId:string,details:[num
  }
  const audit:SheetData=[['Event code','Time','Who','Action','Comment'],...notes.slice().reverse().map(note=>[events.find(event=>event.id===note.eventId)?.code??null,note.at,note.actor,note.message,note.comment])];
  return writeExcelFile([
-  {sheet:'Input - Running',data:input,widths:Array(35).fill(12)},
+  {sheet:'Input - Running',data:input,widths:Array(36).fill(12)},
   {sheet:'Finals',data:finals,widths:[12,22,20,12,8,18,10,6,15,24,24,12,22,24]},
   {sheet:'All results',data:all,widths:[12,22,20,12,18,10,6,12,15,15,40,55,85]},
   {sheet:'Audit notes',data:audit,widths:[12,28,22,85,65]},

@@ -14,6 +14,10 @@ _Avoid_: Event day, session
 The Excel file of an Olympics day's running results, laid out the way the scoring team uses, and the lasting record of that day. Its Day details tab names the day (Year, Region, Day) and who downloaded it when. Once an event's medals are confirmed, its Final tab (the Heats tab on a timed event or results without a final) shows the Day export line: the 1st, 2nd and 3rd its Input - Running row holds ("1st 2014 · 2nd 2003 · 3rd 2021", on a relay "1st Team 3 · 2nd Team 1 · 3rd Team 2").
 _Avoid_: Backup, archive, dump
 
+**Added mark**:
+The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" turns it on and "Not added" takes it off, and every lead's phone shows the Added tag on the event's results and on its card in the Results list. It belongs to the medals as confirmed: if a medal place changes, or the medals are reopened and confirmed differently, the mark clears; confirmed again unchanged, it stays. The Day export's Input - Running sheet shows "Yes" in its Added column. Each change of the mark is an audit note.
+_Avoid_: Uploaded, imported, sent
+
 **Running Zone**:
 The area of an Olympics day where all running events take place.
 _Avoid_: Race section, running section
