@@ -1,7 +1,7 @@
 import { exportRoutes } from './day/export.js';
 import { finalRoutes } from './rulings/finals.js';
 import { resetRoutes } from './day/reset.js';
-import { stageRoutes } from './rulings/stages.js';
+import { addedRoutes,stageRoutes } from './rulings/stages.js';
 import { raceRulingRoutes } from './rulings/races.js';
 import Fastify from 'fastify';
 import type { IncomingMessage } from 'node:http';
@@ -74,6 +74,7 @@ export async function createApp(settings: AppSettings) {
   raceRulingRoutes(app,pool);
   tieRoutes(app,pool);
   stageRoutes(app,pool);
+  addedRoutes(app,pool);
   finalRoutes(app,pool);
   liveRoutes(app,pool,{heartbeatMs:settings.streamHeartbeatMs ?? 15_000,limitMs:settings.streamLimitMs ?? 600_000,buildId:settings.buildId});
   return app;

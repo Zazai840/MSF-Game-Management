@@ -47,7 +47,7 @@ test('the workbook keeps completed podium columns, every recorded/pending/delete
  expect((await call(lead,'/api/lead/events/R7/complete-stage',{stage:'event'})).statusCode).toBe(200);
  await call(owner,'/api/day/lead-code',{});
  const sheets=await readExcelFile((await call(owner,'/api/day/export',{})).rawPayload);
- const input=sheets[0].data;expect(input).toHaveLength(2);expect(input[1]).toEqual(['R7',null,null,null,null,null,null,null,null,101,null,null,106,null,null,102]);
+ const input=sheets[0].data;expect(input).toHaveLength(2);expect(input[1]!.slice(0,16)).toEqual(['R7',null,null,null,null,null,null,null,null,101,null,null,106,null,null,102]);
  const all=sheets[2].data;expect(all[0]).toEqual(['Event code','Event','Section','Race','Wristband number','Team','Leg','Time','Place in race','Event position','Status','Warning','Note']);expect(all).toHaveLength(11);expect(all.slice(1).every(values=>values[5]===null&&values[6]===null)).toBe(true);
  const row=(n:number,raceLabel='Heat 1',code='R7')=>all.find(values=>values[0]===code&&values[3]===raceLabel&&values[4]===n)!;
  expect(row(101).slice(5,11)).toEqual([null,null,9,1,1,'1st']);expect(row(106,'Heat 3')[10]).toContain('Tie settled');expect(row(104).slice(7,11)).toEqual([null,null,null,'Did not finish']);
@@ -95,7 +95,7 @@ test('final export preserves absent seeds, sourced callups, corrected numbers, t
  await setup.attend(volunteer,'R3',undefined,[1066,1088]);await setup.addRunner(volunteer,'R3',1001);final=await setup.order(volunteer,'R3',[1135,1050,1005,1012,1110],{didNotFinish:[1001]});await setup.submit(volunteer,'R3');
  await call(lead,`/api/lead/races/${id}/runners/${final.parts.runners.value.find((r:any)=>r.wristband===1135).id}/disqualify`,{reason:'Two false starts'});
  expect((await call(lead,'/api/lead/events/R3/complete-stage',{stage:'final'})).statusCode).toBe(200);
- let sheets=await readExcelFile((await call(owner,'/api/day/export',{})).rawPayload);expect(sheets[0].data[1]).toEqual(['R3',null,null,null,null,null,null,null,null,1050,null,null,1005,null,null,1012]);
+ let sheets=await readExcelFile((await call(owner,'/api/day/export',{})).rawPayload);expect(sheets[0].data[1]!.slice(0,16)).toEqual(['R3',null,null,null,null,null,null,null,null,1050,null,null,1005,null,null,1012]);
  const rows=sheets[1].data;expect(rows).toHaveLength(9);expect(rows[0]).toEqual(['Event code','Event','Section','Final','Seed','Wristband number','Team','Leg','Final position','Attendance / role','Source heat','Heat rank','Original heat wristband','Replaces']);expect(rows.find(row=>row[5]===1135)?.[13]).toBe('1066 (seed 2)');expect(rows.find(row=>row[5]===1066)?.slice(4,13)).toEqual([2,1066,null,null,null,'Absent; Qualifier','Heat 1',2,1066]);
  expect(rows.find(row=>row[5]===1050)?.slice(4,13)).toEqual([1,1050,null,null,1,'Qualifier','Heat 1',1,1023]);expect(rows.find(row=>row[5]===1135)?.slice(4,13)).toEqual([2,1135,null,null,null,'Call-up','Heat 2',7,1135]);expect(rows.find(row=>row[5]===1001)?.slice(4,13)).toEqual([null,1001,null,null,null,'Added',null,null,null]);
  const all=sheets[2].data;expect(all.some(row=>row[3]==='Heat 1'&&row[4]===1066&&String(row[10]).includes('Q'))).toBe(true);expect(all.some(row=>row[3]==='Final 1'&&row[4]===1066)).toBe(false);expect(all.filter(row=>row[3]==='Final 1').every(row=>row[7]===null)).toBe(true);

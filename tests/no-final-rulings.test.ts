@@ -88,7 +88,7 @@ test('the day export has the podium from heat times and no Finals rows for an ev
   await call(lead,'/api/lead/events/R4/settle-tie',{tieId:(await results()).results.noFinalTies[0].id,stage:'no-final',outcome:'no-run-off'});
   expect((await call(lead,'/api/lead/events/R4/complete-stage',{stage:'no-final',comment:'Out of time'})).statusCode).toBe(200);
   const sheets=await readExcelFile((await call(lead,'/api/day/export',{})).rawPayload);
-  expect(sheets[0].data.slice(1)).toEqual([['R4',null,null,null,null,null,null,null,null,2001,null,null,2011,null,null,2002]]);
+  expect(sheets[0].data.slice(1).map(row=>row.slice(0,16))).toEqual([['R4',null,null,null,null,null,null,null,null,2001,null,null,2011,null,null,2002]]);
   expect(sheets[1].data.filter(row=>row[0]==='R4')).toEqual([]);
 });
 test('a relay decided without a final takes no new heat and refuses call-ups',async()=>{

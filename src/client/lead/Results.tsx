@@ -1,6 +1,6 @@
 import { Final } from './Final.js';
 import { reopenLabel,stageView } from './ConfirmTheMedals.js';
-import { dayExportLine,type InputRunning,type StageCheckSheet } from '../../shared/stages.js';
+import { dayExportLine,type StageCheckSheet } from '../../shared/stages.js';
 import { DeletedRaces,RaceRows } from './DeletedRaces.js';
 import { Fragment,useEffect,useState } from 'react';
 import { resultsSection,resultsSections,type ResultsGridRead,type EventResultsRead,type ResultsTarget } from '../../shared/lead-results.js';
@@ -17,6 +17,8 @@ import { LeadHeader } from './LeadHeader.js';
 import { SlidingTabs } from '../races/SlidingTabs.js';
 import { UpdatedAt } from '../races/UpdatedAt.js';
 import { usePolledRead } from '../live.js';
+import { api } from '../api.js';
+import { addedWords,type AddedStatus } from '../../shared/added-mark.js';
 import { addressOf,eventTabs,type EventTab,type View } from '../shell/addresses.js';
 type RunnerView=Extract<View,{kind:'runner'}>;
 import { ordinal } from '../../shared/ordinal.js';
@@ -97,15 +99,35 @@ const StageButton=({sheet,label=sheet.completed?reopenLabel(sheet.stage):sheet.l
   <button type="button" className="rz-btn rz-btn--block" onClick={()=>onStage(sheet)}>{label}</button>;
 /**
  * The medal decision's one place (Final tab, or Heats for a timed event or results without a final): the Day export
- * line once the medals are confirmed, then Confirm the medals, or its stage's Reopen once confirmed.
+ * line once the medals are confirmed, its Added mark, then Confirm the medals, or its stage's Reopen once confirmed.
  */
-const Medals=({input,sheet,onStage}:{input:InputRunning|null;sheet:StageCheckSheet|null;onStage:(sheet:StageCheckSheet)=>void})=><>
-  {input && <p className="rz-export-line"><b>Day export</b> {dayExportLine(input)}</p>}
-  {sheet && (sheet.completed?<StageButton sheet={sheet} onStage={onStage}/>
-    :<button type="button" className="rz-btn rz-btn--primary rz-btn--block" onClick={()=>onStage(sheet)}>Confirm the medals</button>)}
-</>;
+const Medals=({detail,onStage,onSaved}:{detail:EventResultsRead;onStage:(sheet:StageCheckSheet)=>void;onSaved:(next:EventResultsRead)=>void}) => {
+  const {inputRunning:input,added}=detail.results,sheet=medalSheet(detail.results);
+  return <>
+    {input && <p className="rz-export-line"><b>Day export</b> {dayExportLine(input)}</p>}
+    {input && <AddedMark code={detail.event.code} added={added} onSaved={onSaved}/>}
+    {sheet && (sheet.completed?<StageButton sheet={sheet} onStage={onStage}/>
+      :<button type="button" className="rz-btn rz-btn--primary rz-btn--block" onClick={()=>onStage(sheet)}>Confirm the medals</button>)}
+  </>;
+};
+/** The scoring team's shared mark that the confirmed medals are in the scoring database: every lead's phone shows who added them and when, and reopening the medals clears it. */
+function AddedMark({code,added,onSaved}:{code:string;added:AddedStatus;onSaved:(next:EventResultsRead)=>void}) {
+  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null),on=added.state==='added';
+  async function save() {
+    setBusy(true);setError(null);
+    try {onSaved(await api<EventResultsRead>(`lead/events/${encodeURIComponent(code)}/added`,{added:!on}));}
+    catch(failure) {setError(failure);}
+    setBusy(false);
+  }
+  return <>
+    {error!==null && <ErrorCallout error={error} action="save"/>}
+    {added.state==='added' && <p className="rz-export-line"><b>{addedWords.tag}</b> by {added.by} {clock(added.at)}</p>}
+    {added.state==='changed' && <p className="rz-note">{addedWords.changed}</p>}
+    <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void save()}>{on?addedWords.unmark:addedWords.mark}</button>
+  </>;
+}
 /** The scoreboard of every heat's runners, a row per heat under Heats, the medal decision (no Final tab), a closed More with Reopen heats and Results without a final (when either applies), then Deleted races (when there is one). */
-function HeatsTab({detail,final,onRunner,onTie,onStage,onRace}:TabProps & {final:boolean}) {
+function HeatsTab({detail,final,onRunner,onTie,onStage,onRace,onSaved}:TabProps & {final:boolean}) {
   const results=detail.results,reopenHeats=reopenHeatsSheet(results),line=qualifyingLineAt(results),heats=results.races.filter(({race})=>race.kind!=='final');
   return <>
     {results.leaderboard.length===0?<p className="rz-empty">Runners appear here once a heat is saved.</p>:<section className="rz-scoreboard rz-scoreboard--tab">
@@ -128,7 +150,7 @@ function HeatsTab({detail,final,onRunner,onTie,onStage,onRace}:TabProps & {final
     </section>}
     {heats.length>0 && <h2 className="rz-section">Heats</h2>}
     <LiveRaces races={heats} detail={detail} onRace={onRace}/>
-    {!final && <Medals input={results.inputRunning} sheet={medalSheet(results)} onStage={onStage}/>}
+    {!final && <Medals detail={detail} onStage={onStage} onSaved={onSaved}/>}
     {(reopenHeats || results.noFinalCheckSheet) && <details className="rz-disclosure"><summary>More</summary><div className="rz-disclosure__cards">
       {reopenHeats && <StageButton sheet={reopenHeats} onStage={onStage}/>}
       {results.noFinalCheckSheet && <StageButton sheet={results.noFinalCheckSheet} onStage={onStage}/>}</div></details>}
@@ -149,7 +171,7 @@ function FinalTab({detail,onRunner,onStage,onSaved,onRace}:TabProps) {
   return <>
     {row}
     <Final event={detail.event} final={final} notes={detail.auditNotes} onSaved={onSaved} onRunner={onRunner}/>
-    <Medals input={results.inputRunning} sheet={medalSheet(results)} onStage={onStage}/>
+    <Medals detail={detail} onStage={onStage} onSaved={onSaved}/>
   </>;
 }
 /**
@@ -175,17 +197,17 @@ function LiveRaces({races,detail,onRace}:{races:EventResultsRead['results']['rac
 
 type GridEvent=ResultsGridRead['groups'][number]['events'][number];
 /**
- * The Results list: Action required (Races' rule, from the read), Running, Final to run and Done (`resultsSection`), each in programme order and
+ * The Results list: Action required (Races' rule, from the read), Running, Final to run, To add and Added (`resultsSection`), each in programme order and
  * left out when empty; then the events with no races under one closed line. A card is worded and coloured as its Races card.
  */
 function EventGrid({list,error,updated,onRefresh,onOpen}:{list:ResultsGridRead|null;error:unknown;updated:string;onRefresh:()=>void;onOpen:(view:View)=>void}) {
   const events=list?.groups.flatMap(group=>group.events)??[];
   const inSection=(title:typeof resultsSections[number])=>events.filter(item=>resultsSection(item)===title),idle=inSection('Not started');
   const sections=resultsSections.filter(title=>title!=='Not started').map(title=>[title,inSection(title)] as const);
-  const cards=(items:readonly GridEvent[])=><ul className="rz-events">{items.map(({event,card,latestNoteAt,status,decidedWithoutFinal})=><li key={event.id}>
-    <button type="button" className={`rz-event rz-event--${card.state==='not-started'?'idle':card.state}${resultsSection({status,decidedWithoutFinal,event,card})==='Final to run'?' rz-event--final':''}`} onClick={()=>onOpen({kind:'event',code:event.code})}>
+  const cards=(items:readonly GridEvent[])=><ul className="rz-events">{items.map(({event,card,latestNoteAt,status,decidedWithoutFinal,added})=><li key={event.id}>
+    <button type="button" className={`rz-event rz-event--${card.state==='not-started'?'idle':card.state}${resultsSection({status,decidedWithoutFinal,event,card,added})==='Final to run'?' rz-event--final':''}`} onClick={()=>onOpen({kind:'event',code:event.code})}>
       <span className="rz-event__head"><span className="rz-event__name">{eventTitle(event)}</span><span className="rz-code-tag">{event.code}</span></span>
-      <span className="rz-event__status">{card.state==='done' && <Icon name="check"/>}{card.line}{!event.enabled?' · Switched off':''}</span>
+      <span className="rz-event__status">{card.state==='done' && <Icon name="check"/>}{card.line}{added.state==='changed'?` · ${addedWords.changed}`:''}{!event.enabled?' · Switched off':''}</span>
       {latestNoteAt && <span className="rz-event__status">Latest note {clock(latestNoteAt)}</span>}
     </button></li>)}</ul>;
   return <><main className="rz-main">

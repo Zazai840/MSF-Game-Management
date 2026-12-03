@@ -19,7 +19,7 @@ async function events(page:Page,name:string,codes:Record<"D"|"R"|"H"|"U"|"N",str
 }
 const cleanUp=async(page:Page,races:{id:string}[])=>{for(const race of races) await page.request.post(`/api/lead/races/${race.id}/delete`,{headers:headers(),data:{permanent:true}});};
 
-test('Results puts Action required first, then Running and Done, each card in its Races card\'s words with its code, and the events with no races in one closed line',async({page},info)=>{
+test('Results puts Action required first, then Running and To add (the done events, split from Added), each card in its Races card\'s words with its code, and the events with no races in one closed line',async({page},info)=>{
   const name=ownName('Cards'),codes={D:await ownCode(),R:await ownCode(),H:await ownCode(),U:await ownCode(),N:await ownCode()},races=await events(page,name,codes);
   try {
     await page.goto('/');await join(page,ownName('Cards lead'),{job:'Start line'});await becomeLead(page);
@@ -37,11 +37,11 @@ test('Results puts Action required first, then Running and Done, each card in it
     await openLeadsBarTab(page,'Results');
     await expect(page.getByRole('list',{name:'Key'})).toHaveCount(0);
     await expect(page.getByRole('heading',{level:2,name,exact:true})).toHaveCount(0);
-    await expect(page.locator('main').locator('h2.rz-section,summary')).toHaveText(['Action required','Running','Done',/^Not started \(\d+\)$/]);
+    await expect(page.locator('main').locator('h2.rz-section,summary')).toHaveText(['Action required','Running','To add',/^Not started \(\d+\)$/]);
     const section=(title:string)=>page.getByRole('region',{name:title,exact:true}),card=(code:string)=>resultsCard(page,code);
     await expect(section('Action required').getByRole('button').filter({hasText:name})).toHaveText([`${name} · Boy Cubs${codes.R}${words.R}`,`${name} · Girl Scouts${codes.H}${words.H}`]);
     await expect(section('Running').getByRole('button').filter({hasText:name})).toHaveText([`${name} · Boy Beavers${codes.U}${words.U}`]);
-    await expect(section('Done').getByRole('button').filter({hasText:name})).toHaveText([new RegExp(`^${name} · Girl Cubs${codes.D}Medals decidedLatest note \\d\\d:\\d\\d$`)]);
+    await expect(section('To add').getByRole('button').filter({hasText:name})).toHaveText([new RegExp(`^${name} · Girl Cubs${codes.D}Medals decidedLatest note \\d\\d:\\d\\d$`)]);
     await expect(card(codes.D).locator('.rz-event__status svg')).toBeVisible();
     expect(await background(card(codes.D))).toBe(colours.done);
     expect(await background(card(codes.R))).toBe(colours.running);
