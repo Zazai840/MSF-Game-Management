@@ -20,7 +20,8 @@ export type ToastSave=
   |{kind:'removed';name:string}
   |{kind:'switched';code:string;on:boolean}
   |{kind:'renamed'|'event-added';code:string}
-  |{kind:'format';title:string;format:keyof typeof formats};
+  |{kind:'format';title:string;format:keyof typeof formats}
+  |{kind:'all-format';format:keyof typeof formats;kept:number};
 // A correction names a step's part as the step itself is named; the runner list and the teams have their own words.
 const parts={times:stepLabels.times,order:stepLabels.positions,runners:'Runner list',teams:'Teams'};
 const reopened:Record<Stage,string>={final:'Final',heats:'Heats',event:'Event','no-final':'Results'};
@@ -51,6 +52,7 @@ export function toastLine(save:ToastSave):string {
     case 'switched': return `${save.code} switched ${save.on?'on':'off'}`;
     case 'event-added': return `Event added · ${save.code}`;
     case 'format': return `${save.title} is now ${formats[save.format]}`;
+    case 'all-format': return `All events are now ${formats[save.format]}${save.kept?` · ${save.kept} kept (final or medals)`:''}`;
     case 'downloaded': return 'Downloaded';
   }
 }

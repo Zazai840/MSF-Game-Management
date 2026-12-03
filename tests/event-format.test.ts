@@ -64,3 +64,19 @@ test('a timed relay gives its medals to the 3 fastest teams across its races',()
   const result=eventResults({event:{code:'R19',name:'4x50m Relay',section:'Boy Beavers',format:'timed'},races:[race(1,[1,2],[1400,1600]),race(2,[3,4],[1500,1700])],completedStages:['event']});
   expect(result.inputRunning?.teams?.map(entry=>entry?.number)).toEqual([1,3,2]);
 });
+// MSG2-5 plan piece 6: one control in Day setup switches all events to Timed (no heats).
+test('switch all to Timed turns every event Timed except one whose final is made, and keeps heats times',async()=>{
+  const {jo,lead,setup,event}=await start();
+  await setup.record(jo,'R2',[1001,1002],[950,1000]);
+  await setup.record(jo,'R1',[1001,1002,1003],[950,1000,1050]);
+  await setup.makeFinal(lead,'R1');
+  const all=await call(lead,'/api/day/events/format',{format:'timed'});
+  expect(all.statusCode,all.body).toBe(200);
+  const events=(await call(lead,'/api/day')).json().events;
+  expect(events.filter((item:any)=>item.format==='heats').map((item:any)=>item.code)).toEqual(['R1']);
+  expect(await event('R2')).toMatchObject({format:'timed',races:[1]});
+  expect((await call(lead,'/api/day/events/format',{format:'heats'})).statusCode).toBe(200);
+  expect((await call(lead,'/api/day')).json().events.every((item:any)=>item.format==='heats')).toBe(true);
+  expect((await call(lead,'/api/day/events/format',{format:'fast'})).statusCode).toBe(400);
+  expect((await call(jo,'/api/day/events/format',{format:'timed'})).statusCode).toBe(403);
+});

@@ -18,6 +18,11 @@ async function setupEvents(client:pg.PoolClient,dayId:string):Promise<SetupEvent
     return {...event,formatLock:formatLock(row.phase,row.final),races:row.races};
   });
 }
+/** A heats event's runs are heats, a timed event's are races: the runs already made keep their numbers and times. */
+async function applyFormat(client:pg.PoolClient,eventId:string,format:'heats'|'timed') {
+  await client.query("UPDATE races SET kind=$1 WHERE event_id=$2 AND kind=$3",format==='timed'?['race',eventId,'heat']:['heat',eventId,'race']);
+  await client.query('UPDATE events SET format=$1 WHERE id=$2',[format,eventId]);
+}
 const formatLock=(phase:EventPhase,final:boolean):FormatLock=>medalsDecided(phase)?'medals':final || phase==='final'?'final':null;
 export function dayRoutes(app: FastifyInstance, pool: pg.Pool) {
   const action = actions(app,pool);
@@ -59,9 +64,16 @@ export function dayRoutes(app: FastifyInstance, pool: pg.Pool) {
       const lock=formatLock(event.phase,event.final);
       if(lock==='final') throw new Refusal(409,'The final is made - reopen the heats in Results to change it');
       if(lock==='medals') throw new Refusal(409,'Medals are decided - reopen them in Results to change it');
-      // A heats event's runs are heats, a timed event's are races: the runs already made keep their numbers and times.
-      await client.query("UPDATE races SET kind=$1 WHERE event_id=$2 AND kind=$3",format==='timed'?['race',event.id,'heat']:['heat',event.id,'race']);
-      await client.query('UPDATE events SET format=$1 WHERE id=$2',[format,event.id]);
+      await applyFormat(client,event.id,format);
+    });
+  });
+  // Every event not yet locked switches in one save; a made final or decided medals keep their format, as the one-event switch refuses them.
+  action('POST','/api/day/events/format','Lead',async(request,_reply,phone)=>{
+    const format=eventFormat((request.body as {format?:unknown}|null)?.format);
+    return changeDay(pool,phone,async(client,dayId)=>{
+      const events=(await client.query(`SELECT e.id,e.format,e.phase,EXISTS(SELECT 1 FROM races r WHERE r.event_id=e.id AND r.kind='final' AND NOT r.deleted) AS final
+        FROM events e WHERE e.day_id=$1 ORDER BY e.programme_order FOR UPDATE`,[dayId])).rows;
+      for(const event of events) if(event.format!==format && !formatLock(event.phase,event.final)) await applyFormat(client,event.id,format);
     });
   });
   action('POST','/api/day/events/:code/enabled','Lead',async(request,_reply,phone)=>{
