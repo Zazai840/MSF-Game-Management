@@ -74,7 +74,11 @@ test('Reopen heats on a relay removes its unrun final with the line-up and opens
   expect(group).toMatchObject({heatsOpen:true,finalAvailable:true,nextHeat:3});
   expect(group.races.map((race:{kind:string})=>race.kind)).toEqual(['heat','heat']);
   // The heats take changes again: a third heat can be made.
-  expect((await call(lead,'/api/races',{eventCode:'R22',kind:'heat',number:3})).statusCode).toBe(200);
+  const third=await call(lead,'/api/races',{eventCode:'R22',kind:'heat',number:3});
+  expect(third.statusCode).toBe(200);
+  // Nobody is in it yet, so it holds the final until a lead deletes it.
+  expect((await call(lead,'/api/races',{eventCode:'R22',kind:'final'})).json().message).toBe('Heat 3 has nobody checked in yet');
+  expect((await call(lead,`/api/lead/races/${third.json().race.id}/delete`,{permanent:false,comment:'Not needed'})).statusCode).toBe(200);
   const remade=await call(lead,'/api/races',{eventCode:'R22',kind:'final'});
   expect(remade.statusCode).toBe(200);
   expect(remade.json().race).toMatchObject({kind:'final',number:1});
@@ -93,13 +97,13 @@ test('equal team times in different heats are a tie that must be settled before 
   expect(ranked.heatsCheckSheet!.mustSettleFirst.map(item=>item.message)).toEqual(['Tie: Team 4, Team 7']);
 });
 
-test('+ Final ignores a relay\'s empty current heat and waits on one with teams ticked',async()=>{
+test('+ Final waits on a relay heat with no teams ticked, and on one with teams ticked',async()=>{
   const {sam,relays,teams,heat,results}=await start();
   await teams(3);
   await heat([1,2],[3400,3500]);
-  // The next heat, created by a tick and emptied again, is just the empty current race.
+  // The next heat, created by a tick and emptied again, is still an open heat.
   await relays.tick(sam,'R22',3);await relays.takeOff(sam,'R22',3);
-  expect((await results()).heatsCheckSheet!.mustSettleFirst).toEqual([]);
+  expect((await results()).heatsCheckSheet!.mustSettleFirst.map(item=>item.message)).toEqual(['Heat 2 has nobody checked in - check people in, or delete it']);
   await relays.tick(sam,'R22',3);
   expect((await results()).heatsCheckSheet!.mustSettleFirst.map(item=>item.message)).toEqual(['Heat 2 is in progress (1 team checked in) - finish its steps or delete it']);
 });

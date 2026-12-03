@@ -165,9 +165,14 @@ test('only a lead makes the final, once every heat is saved, seeded with the fas
   expect((await call(lena,'/api/races',{eventCode:'R4',kind:'final'})).json().message).toBe('The final opens when every heat has times');
   expect((await ok<RacesRead>(ahmed,'/api/races')).groups.find(group=>group.event.code==='R4')!.finalAvailable).toBe(false);
   await done(ahmed,running,'runners');await done(ahmed,running,'positions');await done(ahmed,running,'times');
-  // An empty heat made by mistake does not hold the final back.
-  await newHeat(ahmed,'R4',3);
-  expect((await ok<RacesRead>(ahmed,'/api/races')).groups.find(group=>group.event.code==='R4')!.finalAvailable).toBe(true);
+  // A heat nobody is checked in to is still open: + Final names it, and deleting it clears the hold.
+  const empty=await newHeat(ahmed,'R4',3);
+  const held=(await ok<RacesRead>(ahmed,'/api/races')).groups.find(group=>group.event.code==='R4')!;
+  expect(held).toMatchObject({finalAvailable:true,finalReason:{raceId:empty.race.id,step:'runners',line:'Heat 3 has nobody checked in yet'}});
+  expect(await call(lena,'/api/races',{eventCode:'R4',kind:'final'})).toMatchObject({statusCode:409});
+  expect((await call(lena,'/api/races',{eventCode:'R4',kind:'final'})).json().message).toBe('Heat 3 has nobody checked in yet');
+  expect((await call(lena,`/api/lead/races/${empty.race.id}/delete`,{permanent:false,comment:'Made by mistake'})).statusCode).toBe(200);
+  expect((await ok<RacesRead>(ahmed,'/api/races')).groups.find(group=>group.event.code==='R4')).toMatchObject({finalAvailable:true,finalReason:null});
   // A volunteer's phone cannot make it, whatever it sends: the heats stay open.
   const refused=await call(ahmed,'/api/races',{eventCode:'R4',kind:'final'});
   expect(refused.statusCode).toBe(403);

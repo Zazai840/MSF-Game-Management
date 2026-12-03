@@ -55,7 +55,7 @@ test('Restore never waits on an individual event: a heat deleted before it was s
   expect((await call(lead,`/api/lead/races/${heat1.id}/restore`,{})).statusCode).toBe(200);
   expect(await races()).toEqual([[1,'saved'],[2,'in progress'],[3,'in progress']]);
 });
-test('+ Final waits on a heat with check-ins, ignores an empty current heat, and the event shows its Final',async()=>{
+test('+ Final waits on a heat with check-ins, names an empty heat, and the event shows its Final',async()=>{
   const {jo,lead,setup,screen}=await start();
   const heat2=await setup.checkIn(jo,'R1',[1004,1005,1006,1007]);
   const sheet=(await call(lead,'/api/lead/events/R1/results')).json().results.heatsCheckSheet;
@@ -63,8 +63,12 @@ test('+ Final waits on a heat with check-ins, ignores an empty current heat, and
   expect((await call(lead,'/api/races',{eventCode:'R1',kind:'final'})).json().message).toBe('The final opens when every heat has times');
   // A lead corrects only a saved race: one in progress is finished in its steps.
   expect((await call(lead,`/api/lead/races/${heat2.id}/re-run`,{})).json().message).toBe('Heat 2 is in progress - finish its steps on Races');
-  // Every runner taken off: Heat 2 is the empty current heat again, and the final is made over it.
+  // Every runner taken off: Heat 2 is empty but still open, so + Final names it until a lead deletes it.
   await setup.checkIn(jo,'R1',[]);
+  const held=await call(lead,'/api/races',{eventCode:'R1',kind:'final'});
+  expect(held.statusCode).toBe(409);
+  expect(held.json().message).toBe('Heat 2 has nobody checked in yet');
+  expect((await call(lead,`/api/lead/races/${heat2.id}/delete`,{permanent:false,comment:'Nobody ran it'})).statusCode).toBe(200);
   await setup.makeFinal(lead,'R1');
   const final=(await screen()).race;
   expect(final).toMatchObject({kind:'final',state:'in progress'});
