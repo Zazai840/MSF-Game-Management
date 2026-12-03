@@ -33,6 +33,7 @@ async function finalReason(db:Database,dayId:string,code:string,own:readonly Sto
   if(!item) return null;
   const tied=results.ties.find(tie=>tie.id===item.tieId)?.entries??[],raceId=item.raceId??tied[0]!.raceId;
   const race=own.find(race=>race.id===raceId),name=race?raceName(race):'A heat';
+  if(item.kind==='incomplete' && race && !race.parts.runners.value?.length) return {raceId,step:'runners',line:`${name} has nobody checked in yet`};
   if(item.kind==='tie') return {raceId,...tieHold(own.filter(race=>tied.some(entry=>entry.raceId===race.id)))};
   return {raceId,...finalHold(results.notRankedYet.find(pending=>pending.race.id===raceId)?.reasons[0],name)};
 }
