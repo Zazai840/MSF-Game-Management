@@ -7,7 +7,7 @@ import { actionRequired,cardState,leadCardLine } from '../../shared/race-flow.js
 import type { ResultsGridRead } from '../../shared/lead-results.js';
 import type { Database } from '../races/records.js';
 /** The Results list: the lead results, each event with its Races card's colour and words and whether it is in Action required (switched-off events too). */
-async function readResultsGrid(db:Database,dayId:string):Promise<ResultsGridRead> {
+export async function readResultsGrid(db:Database,dayId:string):Promise<ResultsGridRead> {
   const read=await atRevision(db,dayId,'results',()=>readResults(db,dayId)),groups=new Map((await readGroups(db,dayId,undefined,true)).map(group=>[group.event.id,group]));
   return {...read,groups:read.groups.map(({name,events})=>({name,events:events.map(item=>{
     const group=groups.get(item.event.id)!;

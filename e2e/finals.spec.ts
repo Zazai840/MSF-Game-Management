@@ -219,7 +219,12 @@ test('only a lead\'s + Final makes the final from the fastest, after a confirm; 
  // A lead makes it from the card, after a confirm with the heat count; Not yet changes nothing.
  const lena=(await openPhone(ownName('Short final card lead'),{lead:true})).page;
  const leadCard=lena.getByRole('article',{name:`${name} · Boy Cubs`});
- await expect(leadCard.locator('.rz-racecard__status')).toHaveText('Heat 1 saved · make the final once every heat has run');
+ await expect(leadCard.locator('.rz-racecard__status')).toHaveText('All heats saved · make the final');
+ // The card is in Action required with its own Make the final button, and the Results tab counts it (MSG2-5 piece 3).
+ await expect(lena.locator('h2:text-is("Action required") ~ article').filter({has:lena.getByText(name)})).toHaveCount(1);
+ await expect(lena.getByRole('navigation',{name:'Lead screens'}).locator('.rz-tab-count')).toHaveAttribute('data-count',/^[1-9]\d*$/);
+ expect(await lookProblems(lena)).toEqual([]);await lena.screenshot({path:info.outputPath('heats-done-prompt.png'),fullPage:true});
+ await expect(leadCard.getByRole('button',{name:'Make the final',exact:true})).toBeVisible();
  const plusFinal=leadCard.getByRole('button',{name:'Create the final from the fastest 6',exact:true});
  await press(plusFinal);
  const confirm=lena.getByRole('dialog',{name:'Have all Boy Cubs heats run?',exact:true});
