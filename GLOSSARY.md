@@ -15,7 +15,7 @@ The Excel file of an Olympics day's running results, laid out the way the scorin
 _Avoid_: Backup, archive, dump
 
 **Added mark**:
-The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. Reopening the medals clears the mark. If a correction changes the confirmed medals while it is set, the event reads "Changed since added" and sits under To add until marked again. The Day export's Input - Running sheet shows "Yes" in its Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note.
+The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. If the medals are corrected, or reopened and confirmed again, the event reads "Changed since added" and sits under To add until marked again, whether or not the places turn out the same: the scoring database may hold the old ones. The Day export's Input - Running sheet shows "Yes" in its Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note and leaves the mark as Changed since added.
 _Avoid_: Uploaded, imported, sent
 
 **Running Zone**:

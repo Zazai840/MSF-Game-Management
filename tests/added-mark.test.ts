@@ -7,7 +7,7 @@ import { signInOwner } from './support/sign-in.js';
 import { raceSetup } from './support/races.js';
 /**
  * The scoring team's Added mark (plan piece 5): one shared mark per event that its confirmed medals are in the scoring
- * database. It clears when the medals change, and the Day export's Input - Running sheet has an Added column.
+ * database. It reads Changed since added when the medals are corrected or reopened, and the Day export's Input - Running sheet has an Added column.
  */
 let app:FastifyInstance;
 const call=(token:string,url:string,body?:unknown)=>app.inject({method:body===undefined?'GET':'POST',url,headers:{authorization:`Bearer ${token}`,...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{payload:JSON.stringify(body)})});
@@ -55,18 +55,22 @@ test('medals that are not confirmed cannot be marked Added, and a volunteer cann
   expect((await call(lead,'/api/lead/events/R7/added',{added:'yes'})).statusCode).toBe(400);
   expect((await read(lead)).results.added.state).toBe('to-add');
 });
-test('the mark names who added the medals and when, and reopening the medals clears it even when they are confirmed again unchanged',async()=>{
-  const {lead,confirm,read,card}=await start();
+test('the mark names who added the medals and when, and reopening the medals leaves it as Changed since added, even when they are confirmed again unchanged',async()=>{
+  const {lead,confirm,read,card,exported}=await start();
   await confirm();
   await call(lead,'/api/lead/events/R7/added',{added:true});
   const {added}=(await read(lead)).results;
   expect(added).toMatchObject({state:'added',by:'Aisha'});
   expect(Date.parse((added as {at:string}).at)).toBeGreaterThan(0);
   await call(lead,'/api/lead/events/R7/reopen-stage',{stage:'event',comment:'Look again'});
+  // Reopened, the medals are not confirmed: nothing to add yet. Confirmed again, the old Added is not trusted.
   expect((await read(lead)).results.added).toEqual({state:'to-add'});
   await confirm();
-  expect((await read(lead)).results.added).toEqual({state:'to-add'});
-  expect((await card(lead)).added).toEqual({state:'to-add'});
+  expect((await read(lead)).results.added).toEqual({state:'changed'});
+  expect((await card(lead)).added).toEqual({state:'changed'});
+  expect(await exported()).toEqual({header:'Added',cell:null});
+  await call(lead,'/api/lead/events/R7/added',{added:true});
+  expect((await read(lead)).results.added.state).toBe('added');
 });
 test('a correction that changes the confirmed medals reads Changed since added until the scorer marks them again',async()=>{
   const {lead,confirm,read,exported}=await start();

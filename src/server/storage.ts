@@ -156,7 +156,7 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     -- event with such rows takes its phase from them once, and the rows stay aside under another name. An older
     -- build that runs again later (a roll back) makes the table anew, so the copy set aside before gives way.
     ALTER TABLE events ADD COLUMN IF NOT EXISTS phase text NOT NULL DEFAULT 'racing' CHECK (phase IN ('racing','final','medals','no final'));
-    -- The podium (shared/added-mark.ts) the scoring team marked Added, with who and when; reopening the medals clears it.
+    -- The podium (shared/added-mark.ts) the scoring team marked Added, with who and when; reopening the medals leaves it with an empty podium, so it reads as changed.
     ALTER TABLE events ADD COLUMN IF NOT EXISTS added_podium text;
     ALTER TABLE events ADD COLUMN IF NOT EXISTS added_by text;
     ALTER TABLE events ADD COLUMN IF NOT EXISTS added_at timestamptz;

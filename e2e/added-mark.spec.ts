@@ -1,11 +1,11 @@
 import {back,expect,lookProblems,openLeadsBarTab,ownCode,ownEvent,ownName,ownWristbands,press,recordRace,resultsCard,test,type Page} from './fixtures.js';
 /**
  * The scoring team's Added mark (plan piece 5): a lead marks an event's confirmed medals Added on Results; another
- * lead's phone shows the tag on the event and on its Results card within a poll, and Not added takes it off.
+ * lead's phone shows who added them on the event, and the Results list moves the event from To add to Added, within a poll; Take off Added mark reverses it.
  */
 const owner=()=>process.env.E2E_OWNER_TOKEN!;
 const under=(page:Page,heading:string)=>page.locator('section',{has:page.getByRole('heading',{name:heading,exact:true})});
-test('one lead marks confirmed medals Added and another lead\'s Results shows the tag until Not added',async({request,openPhone},info)=>{
+test('one lead marks confirmed medals Added and another lead\'s Results shows who added them until Take off Added mark',async({request,openPhone},info)=>{
   const name=ownName('Added mark'),code=await ownCode(),w=await ownWristbands('Girl Cubs',2);
   await ownEvent(request,code,name,'Girl Cubs','timed');
   await recordRace(request,owner(),code,[w(1),w(2)],[1100,1200]);

@@ -12,7 +12,7 @@ import { actions,Refusal } from '../access/permissions.js';
 import { readRace,requireRace,withReplacement,type StoredRace } from '../races/records.js';
 import { correctPart,leadRace } from '../races/versions.js';
 import { readEventResults,resultsSnapshot } from '../results/read.js';
-import { clearAddedMark,reopenEntryChecks,rulingChange,writeAuditNote } from './records.js';
+import { reopenAddedMark,reopenEntryChecks,rulingChange,writeAuditNote } from './records.js';
 import { rulingDetails } from './validation.js';
 import { remakeLineUp } from './finals.js';
 import { removedPlaces,timesOutOfOrder,timesWithoutPlaces } from '../../shared/time-entry.js';
@@ -132,7 +132,7 @@ export function raceRulingRoutes(app:FastifyInstance,pool:pg.Pool) {
         await client.query('INSERT INTO race_finals(race_id,entries,additional_entries,generation) VALUES($1,$2,$3,$4)',[id,JSON.stringify(entries),JSON.stringify(additionalEntries),randomUUID()]);
         // A re-run final is to be run again: medals it decided are open again.
         await client.query("UPDATE events SET phase='final' WHERE id=$1 AND phase='medals'",[race.event.id]);
-        await clearAddedMark(client,race.event.id);
+        await reopenAddedMark(client,race.event.id);
       }
       await writeAuditNote(client,current,race.event.id,{action:'re-run',comment,message:`${current.name} called a re-run of ${raceLabel(race)}${comment?`: ${comment}`:''}`,touches:[{raceId:race.id},{raceId:id}]});
       return {status:'saved',newRaceId:id,...await readEventResults(client,current.dayId,race.event.code)};

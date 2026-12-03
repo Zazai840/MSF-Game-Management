@@ -10,7 +10,7 @@ import type { Database } from '../races/records.js';
 import { readEventResults } from '../results/read.js';
 import { reopenHeatsSheet } from '../../shared/results-rules.js';
 import { podiumKey } from '../../shared/added-mark.js';
-import { clearAddedMark,rulingChange,writeAuditNote } from './records.js';
+import { clearAddedMark,reopenAddedMark,rulingChange,writeAuditNote } from './records.js';
 import { rulingDetails } from './validation.js';
 export async function readCompletedStages(db:Database,dayId:string):Promise<CompletedStage[]> {
   const events=(await db.query('SELECT id,code,format,phase FROM events WHERE day_id=$1',[dayId])).rows;
@@ -64,7 +64,7 @@ export async function changeStage(client:pg.PoolClient,current:Phone,code:string
   const next=nextPhase(phase,detail.event.format,sheet.stage,reopening);
   if(!next) throw new Refusal(409,'This stage is not available');
   await client.query('UPDATE events SET phase=$2 WHERE id=$1',[detail.event.id,next]);
-  if(reopening) await clearAddedMark(client,detail.event.id);
+  if(reopening) await reopenAddedMark(client,detail.event.id);
   if(sheet.stage==='heats' && !reopening) await seedFinal(client,current,detail.event,detail.results.qualifiers);
   // Decided without a final, or its heats reopened, the event has no final left to work. An unrun final goes with its
   // line-up, call-ups and added runners, not into Deleted races, so "+ Final" makes "Final" again once every heat is saved.
