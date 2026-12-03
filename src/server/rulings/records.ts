@@ -34,3 +34,5 @@ export function writeChangeNote(client:pg.PoolClient,phone:Phone,eventId:string,
   const comment=changeReasonText(reason);
   return writeAuditNote(client,phone,eventId,{action,message:`${phone.name} ${what} - ${comment}`,comment,touches});
 }
+/** Takes an event's Added mark off: the medals it was set against are open again, so the scoring team adds them anew. */
+export const clearAddedMark=(client:pg.PoolClient,eventId:string)=>client.query('UPDATE events SET added_podium=NULL,added_by=NULL,added_at=NULL WHERE id=$1',[eventId]);

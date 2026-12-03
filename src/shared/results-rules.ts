@@ -1,4 +1,4 @@
-import { isAdded } from './added-mark.js';
+import { addedStatus,type AddedMark,type AddedStatus } from './added-mark.js';
 import { resultRecords,finalRecords,type ResultRecord,type FinalRecord } from './result-records.js';
 import { finalResults,type FinalField,type FinalResults } from './finals.js';
 import { timedCheckSheet,heatsCheckSheet,noFinalCheckSheet,finalCheckSheet,type Stage,type StageCheckSheet,type InputRunning } from './stages.js';
@@ -20,8 +20,8 @@ export interface ResultsRace extends RaceReference { deleted:boolean;
   /** Saved once every step is done: only a saved race counts. */
   saved:boolean; leadTimes?:Partial<Record<'runners'|'finish'|'times'|`warning:${string}`|`added:${string}`,string>>; runners:readonly RaceEntry[]; finish:FinishingOrder|null; times:RaceTimes|null; final?:FinalField }
 export interface EventState { event:Event; races:readonly ResultsRace[]; rulings?:readonly RunnerRuling[]; auditNotes?:readonly AuditNote[]; tieSettlements?:readonly TieSettlement[]; completedStages?:readonly Stage[];
-  /** The podium key (`podiumKey`) the scoring team last marked Added, if any. */
-  addedPodium?:string|null;
+  /** The scoring team's Added mark, if any. */
+  addedMark?:AddedMark|null;
   /** On a relay: the day's switched-on relays' team lists, for "A child is in two relays". */
   relays?:ReadonlyArray<Pick<TeamList,'code'|'section'> & {teams:ReadonlyArray<Pick<RelayTeam,'number'|'legs'>>}> }
 /** What a warning flag is about: a child's wristband, a child in two relays (`other-relay`), or a team that ran short. */
@@ -101,8 +101,8 @@ export interface EventResults {
   allResults:ResultRecord[]; finalRecords:FinalRecord[]; leaderboard:LeaderboardRow[]; actionableRunners:LeaderboardRow[]; qualifiers:LeaderboardRow[]; medalPlaces:LeaderboardRow[];
   ties:ResultTie[]; notRankedYet:NotRankedRace[]; races:EventRace[]; needsYou:LeadItem[]; band:ResultsBand;
   checkSheet:StageCheckSheet|null; heatsCheckSheet:StageCheckSheet|null; finalResults:FinalResults|null; inputRunning:InputRunning|null;
-  /** The confirmed medals are the podium marked Added. */
-  added:boolean;
+  /** Whether the confirmed medals are Added, still to add, or changed since they were. */
+  added:AddedStatus;
   /** Results without a final while a lead may choose it, with the ties it must settle judged against medal places; once chosen, `checkSheet` is that sheet. */
   noFinalCheckSheet:StageCheckSheet|null; noFinalTies:ResultTie[]; decidedWithoutFinal:boolean;
   status:'Not started'|'In progress - provisional'|'Heats complete - final to run'|'Complete'; raceCount:number; provisional:boolean;
@@ -177,5 +177,5 @@ export function eventResults(state:EventState):EventResults {
   const complete=checkSheet?.stage!=='heats' && (checkSheet?.completed??false);
   const podium=checkSheet?.creates.slice(0,3)||[];
   const inputRunning=complete?{eventCode:state.event.code,first:podium[0].wristband,second:podium[1].wristband,third:podium[2].wristband,...(podium.some(place=>place.team)?{teams:podium.map(place=>place.team??null)}:{})}:null;
-  return {finalRecords:finalRecords(state),allResults:resultRecords(state,publishedRows,recordingReasons),heatsCheckSheet:heatsSheet,noFinalCheckSheet:noFinalSheet,noFinalTies,decidedWithoutFinal,finalResults:final,checkSheet,inputRunning,added:isAdded(inputRunning,state.addedPodium),leaderboard,actionableRunners,qualifiers:rankedAs==='heats'?finished.slice(0,6):[],medalPlaces:rankedAs==='timed'?finished.slice(0,3):final?.leaderboard.filter(row=>row.medalPlace!==null)||[],ties,notRankedYet,races,needsYou,band,status:complete?'Complete':heatsSheet?.completed?'Heats complete - final to run':active.length?'In progress - provisional':'Not started',raceCount:active.length,provisional:!complete};
+  return {finalRecords:finalRecords(state),allResults:resultRecords(state,publishedRows,recordingReasons),heatsCheckSheet:heatsSheet,noFinalCheckSheet:noFinalSheet,noFinalTies,decidedWithoutFinal,finalResults:final,checkSheet,inputRunning,added:addedStatus(inputRunning,state.addedMark),leaderboard,actionableRunners,qualifiers:rankedAs==='heats'?finished.slice(0,6):[],medalPlaces:rankedAs==='timed'?finished.slice(0,3):final?.leaderboard.filter(row=>row.medalPlace!==null)||[],ties,notRankedYet,races,needsYou,band,status:complete?'Complete':heatsSheet?.completed?'Heats complete - final to run':active.length?'In progress - provisional':'Not started',raceCount:active.length,provisional:!complete};
 }

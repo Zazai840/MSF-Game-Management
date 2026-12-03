@@ -1,10 +1,17 @@
 import type { InputRunning } from './stages.js';
+/** The scoring team's mark as stored on an event: the podium it was set against, who set it and when. */
+export interface AddedMark { podium:string; by:string; at:string }
 /**
- * The podium as the Day export's Input - Running row holds it, as one string. The Added mark stores the key of the podium
- * the scoring team added, and counts only while the confirmed medals still have that key: a changed medal place, or
- * medals reopened and decided differently, leaves the stored key behind, so the mark clears without anything clearing it.
+ * The podium as the Day export's Input - Running row holds it, as one string. The mark stores the key of the podium the
+ * scoring team added; reopening the medals clears it, and while it is stored it counts only if the confirmed medals
+ * still have that key.
  */
 export const podiumKey=(input:InputRunning)=>JSON.stringify([input.first,input.second,input.third,input.teams?.map(team=>team&&[team.number,...team.wristbands])??null]);
-/** Whether an event's confirmed medals are the podium last marked Added. */
-export const isAdded=(input:InputRunning|null,addedKey:string|null|undefined)=>input!==null && addedKey!=null && addedKey===podiumKey(input);
-export const addedWords={tag:'Added',mark:'Mark as added',unmark:'Not added'} as const;
+/**
+ * Where an event stands for the scoring team: `to-add` (medals not added yet, or no mark), `added` (the confirmed
+ * medals are the ones marked, `by` and `at` say who and when), or `changed` (a mark is stored but a correction changed the confirmed medals since).
+ */
+export type AddedStatus={state:'to-add'}|{state:'changed'}|({state:'added'} & Pick<AddedMark,'by'|'at'>);
+export const addedStatus=(input:InputRunning|null,mark:AddedMark|null|undefined):AddedStatus=>
+  !input || !mark?{state:'to-add'}:mark.podium===podiumKey(input)?{state:'added',by:mark.by,at:mark.at}:{state:'changed'};
+export const addedWords={tag:'Added',by:'Added by',changed:'Changed since added',mark:'Mark as added',unmark:'Take off Added mark'} as const;

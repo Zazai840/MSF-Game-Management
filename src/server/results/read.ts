@@ -1,4 +1,5 @@
 import { readCompletedStages } from '../rulings/stages.js';
+import type { AddedMark } from '../../shared/added-mark.js';
 import type { Stage } from '../../shared/stages.js';
 import type pg from 'pg';
 import type { AuditNote,RunnerRuling } from '../../shared/rulings.js';
@@ -38,8 +39,8 @@ export async function atRevision<T>(db:Database,dayId:string,key:string,read:()=
   return held;
 }
 /** Storage adapter: the pure module receives facts, never pre-ranked rows. */
-export function eventState(event:DayEvent,races:readonly StoredRace[],rulings:readonly RunnerRuling[]=[],auditNotes:readonly AuditNote[]=[],tieSettlements:readonly TieSettlement[]=[],completedStages:readonly Stage[]=[],timings:Map<string,ResultsRace['leadTimes']>=new Map(),relays:EventState['relays']=[],addedPodium:string|null=null):EventState {
-  return {event,rulings,addedPodium,...(event.relay?{relays}:{}),auditNotes,tieSettlements,completedStages,races:races.filter(race=>race.event.id===event.id).map(race=>({id:race.id,kind:race.kind,number:race.number,checkedInAt:race.checkedInAt,deleted:race.deleted,saved:race.state==='saved',final:race.final,leadTimes:timings.get(race.id),runners:race.parts.runners.value||[],finish:race.parts.finish.value,times:race.parts.times.value}))};
+export function eventState(event:DayEvent,races:readonly StoredRace[],rulings:readonly RunnerRuling[]=[],auditNotes:readonly AuditNote[]=[],tieSettlements:readonly TieSettlement[]=[],completedStages:readonly Stage[]=[],timings:Map<string,ResultsRace['leadTimes']>=new Map(),relays:EventState['relays']=[],addedMark:AddedMark|null=null):EventState {
+  return {event,rulings,addedMark,...(event.relay?{relays}:{}),auditNotes,tieSettlements,completedStages,races:races.filter(race=>race.event.id===event.id).map(race=>({id:race.id,kind:race.kind,number:race.number,checkedInAt:race.checkedInAt,deleted:race.deleted,saved:race.state==='saved',final:race.final,leadTimes:timings.get(race.id),runners:race.parts.runners.value||[],finish:race.parts.finish.value,times:race.parts.times.value}))};
 
 }
 export async function readResults(db:Database,dayId:string,providedRaces?:StoredRace[]):Promise<ResultsRead> {
@@ -47,7 +48,7 @@ export async function readResults(db:Database,dayId:string,providedRaces?:Stored
   const timings=await leadTimings(db,dayId);
   const rulings=await readRulings(db,dayId),notes=await readAuditNotes(db,dayId);
   const tieSettlements=await readTieSettlements(db,dayId);
-  const stages=await readCompletedStages(db,dayId),relays=await switchedOnRelays(db,dayId),added=await readAddedPodiums(db,dayId);
+  const stages=await readCompletedStages(db,dayId),relays=await switchedOnRelays(db,dayId),added=await readAddedMarks(db,dayId);
   if(!(await db.query('SELECT 1 FROM olympics_days WHERE id=$1',[dayId])).rowCount) throw newDay();
   const groups=new Map<string,EventSummary[]>(),needsYou:ResultsRead['needsYou']=[];
   for(const event of events) {
@@ -65,13 +66,13 @@ export async function readEventResults(db:Database,dayId:string,code:string):Pro
   const stages=(await readCompletedStages(db,dayId)).filter(stage=>stage.eventId===event.id).map(stage=>stage.stage);
   const lists=event.relay?await readTeamLists(db,dayId):new Map<string,TeamListRead>();
   const races=await listRaces(db,dayId,event.id),meta=await readStepMeta(db,dayId,event.id);
-  return {event,auditNotes,results:eventResults(eventState(event,races,await readRulings(db,dayId),auditNotes,tieSettlements,stages,await leadTimings(db,dayId,event.id),switchedOn(lists),(await readAddedPodiums(db,dayId)).get(event.id))),
+  return {event,auditNotes,results:eventResults(eventState(event,races,await readRulings(db,dayId),auditNotes,tieSettlements,stages,await leadTimings(db,dayId,event.id),switchedOn(lists),(await readAddedMarks(db,dayId)).get(event.id))),
     summaries:races.filter(race=>race.event.id===event.id).map(race=>raceSummary(race,meta.get(race.id))),
     ...(event.relay?{teams:lists.get(event.id)!.teams}:{})};
 }
-/** The podium key each event was marked Added with, by event id. */
-export async function readAddedPodiums(db:Database,dayId:string):Promise<Map<string,string>> {
-  return new Map((await db.query('SELECT id,added_podium FROM events WHERE day_id=$1 AND added_podium IS NOT NULL',[dayId])).rows.map(row=>[row.id,row.added_podium]));
+/** The Added mark each event carries, by event id. */
+export async function readAddedMarks(db:Database,dayId:string):Promise<Map<string,AddedMark>> {
+  return new Map((await db.query('SELECT id,added_podium,added_by,added_at FROM events WHERE day_id=$1 AND added_podium IS NOT NULL',[dayId])).rows.map(row=>[row.id,{podium:row.added_podium,by:row.added_by,at:row.added_at.toISOString()}]));
 }
 const switchedOnRelays=async(db:Database,dayId:string)=>switchedOn(await readTeamLists(db,dayId));
 /** Reuse persisted part and history times; queue ordering never depends on poll time. */

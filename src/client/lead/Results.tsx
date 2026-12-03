@@ -18,7 +18,7 @@ import { SlidingTabs } from '../races/SlidingTabs.js';
 import { UpdatedAt } from '../races/UpdatedAt.js';
 import { usePolledRead } from '../live.js';
 import { api } from '../api.js';
-import { addedWords } from '../../shared/added-mark.js';
+import { addedWords,type AddedStatus } from '../../shared/added-mark.js';
 import { addressOf,eventTabs,type EventTab,type View } from '../shell/addresses.js';
 type RunnerView=Extract<View,{kind:'runner'}>;
 import { ordinal } from '../../shared/ordinal.js';
@@ -110,19 +110,20 @@ const Medals=({detail,onStage,onSaved}:{detail:EventResultsRead;onStage:(sheet:S
       :<button type="button" className="rz-btn rz-btn--primary rz-btn--block" onClick={()=>onStage(sheet)}>Confirm the medals</button>)}
   </>;
 };
-/** The scoring team's shared mark that the confirmed medals are in the scoring database: every lead's phone shows it, and it clears itself if the medals change. */
-function AddedMark({code,added,onSaved}:{code:string;added:boolean;onSaved:(next:EventResultsRead)=>void}) {
-  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null);
+/** The scoring team's shared mark that the confirmed medals are in the scoring database: every lead's phone shows who added them and when, and reopening the medals clears it. */
+function AddedMark({code,added,onSaved}:{code:string;added:AddedStatus;onSaved:(next:EventResultsRead)=>void}) {
+  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null),on=added.state==='added';
   async function save() {
     setBusy(true);setError(null);
-    try {onSaved(await api<EventResultsRead>(`lead/events/${encodeURIComponent(code)}/added`,{added:!added}));}
+    try {onSaved(await api<EventResultsRead>(`lead/events/${encodeURIComponent(code)}/added`,{added:!on}));}
     catch(failure) {setError(failure);}
     setBusy(false);
   }
   return <>
     {error!==null && <ErrorCallout error={error} action="save"/>}
-    <p className="rz-added">{added && <span className="rz-tag rz-tag--q">{addedWords.tag}</span>}
-      <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void save()}>{added?addedWords.unmark:addedWords.mark}</button></p>
+    {added.state==='added' && <p className="rz-export-line"><b>{addedWords.tag}</b> by {added.by} {clock(added.at)}</p>}
+    {added.state==='changed' && <p className="rz-note">{addedWords.changed}</p>}
+    <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void save()}>{on?addedWords.unmark:addedWords.mark}</button>
   </>;
 }
 /** The scoreboard of every heat's runners, a row per heat under Heats, the medal decision (no Final tab), a closed More with Reopen heats and Results without a final (when either applies), then Deleted races (when there is one). */
@@ -196,7 +197,7 @@ function LiveRaces({races,detail,onRace}:{races:EventResultsRead['results']['rac
 
 type GridEvent=ResultsGridRead['groups'][number]['events'][number];
 /**
- * The Results list: Action required (Races' rule, from the read), Running, Final to run and Done (`resultsSection`), each in programme order and
+ * The Results list: Action required (Races' rule, from the read), Running, Final to run, To add and Added (`resultsSection`), each in programme order and
  * left out when empty; then the events with no races under one closed line. A card is worded and coloured as its Races card.
  */
 function EventGrid({list,error,updated,onRefresh,onOpen}:{list:ResultsGridRead|null;error:unknown;updated:string;onRefresh:()=>void;onOpen:(view:View)=>void}) {
@@ -204,9 +205,9 @@ function EventGrid({list,error,updated,onRefresh,onOpen}:{list:ResultsGridRead|n
   const inSection=(title:typeof resultsSections[number])=>events.filter(item=>resultsSection(item)===title),idle=inSection('Not started');
   const sections=resultsSections.filter(title=>title!=='Not started').map(title=>[title,inSection(title)] as const);
   const cards=(items:readonly GridEvent[])=><ul className="rz-events">{items.map(({event,card,latestNoteAt,status,decidedWithoutFinal,added})=><li key={event.id}>
-    <button type="button" className={`rz-event rz-event--${card.state==='not-started'?'idle':card.state}${resultsSection({status,decidedWithoutFinal,event,card})==='Final to run'?' rz-event--final':''}`} onClick={()=>onOpen({kind:'event',code:event.code})}>
+    <button type="button" className={`rz-event rz-event--${card.state==='not-started'?'idle':card.state}${resultsSection({status,decidedWithoutFinal,event,card,added})==='Final to run'?' rz-event--final':''}`} onClick={()=>onOpen({kind:'event',code:event.code})}>
       <span className="rz-event__head"><span className="rz-event__name">{eventTitle(event)}</span><span className="rz-code-tag">{event.code}</span></span>
-      <span className="rz-event__status">{card.state==='done' && <Icon name="check"/>}{card.line}{added?` · ${addedWords.tag}`:''}{!event.enabled?' · Switched off':''}</span>
+      <span className="rz-event__status">{card.state==='done' && <Icon name="check"/>}{card.line}{added.state==='changed'?` · ${addedWords.changed}`:''}{!event.enabled?' · Switched off':''}</span>
       {latestNoteAt && <span className="rz-event__status">Latest note {clock(latestNoteAt)}</span>}
     </button></li>)}</ul>;
   return <><main className="rz-main">

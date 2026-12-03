@@ -15,7 +15,7 @@ The Excel file of an Olympics day's running results, laid out the way the scorin
 _Avoid_: Backup, archive, dump
 
 **Added mark**:
-The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" turns it on and "Not added" takes it off, and every lead's phone shows the Added tag on the event's results and on its card in the Results list. It belongs to the medals as confirmed: if a medal place changes, or the medals are reopened and confirmed differently, the mark clears; confirmed again unchanged, it stays. The Day export's Input - Running sheet shows "Yes" in its Added column. Each change of the mark is an audit note.
+The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. Reopening the medals clears the mark. If a correction changes the confirmed medals while it is set, the event reads "Changed since added" and sits under To add until marked again. The Day export's Input - Running sheet shows "Yes" in its Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note.
 _Avoid_: Uploaded, imported, sent
 
 **Running Zone**:
@@ -219,7 +219,7 @@ The race problems that need a lead to decide, such as a tie, a warning or a kept
 _Avoid_: Needs you, inbox, alerts
 
 **Action required**:
-A lead's first section of Races and of Results: the events with something To check or whose medals wait on their Confirm the medals. One rule decides it for both screens. The cards are the same as anywhere else on Races; on Results the sections after it are Running, Final to run and Done, then the events with no races under one closed line, "Not started (26)".
+A lead's first section of Races and of Results: the events with something To check or whose medals wait on their Confirm the medals. One rule decides it for both screens. The cards are the same as anywhere else on Races; on Results the sections after it are Running, Final to run, To add and Added (the events whose medals are decided, split by the Added mark), then the events with no races under one closed line, "Not started (26)".
 _Avoid_: Ready for you (a volunteer's first section), Action needed
 
 **Final to run**:

@@ -33,18 +33,18 @@ async function start() {
 test('a lead marks confirmed medals Added and another lead sees it, on the event and on its Results card, until the mark is taken off',async()=>{
   const {lead,otherLead,confirm,read,card}=await start();
   await confirm();
-  expect((await read(otherLead)).results.added).toBe(false);
+  expect((await read(otherLead)).results.added.state).toBe('to-add');
   const marked=await call(lead,'/api/lead/events/R7/added',{added:true});
   expect(marked.statusCode).toBe(200);
-  expect((await read(otherLead)).results.added).toBe(true);
-  expect((await card(otherLead)).added).toBe(true);
+  expect((await read(otherLead)).results.added.state).toBe('added');
+  expect((await card(otherLead)).added.state).toBe('added');
   expect((await read(otherLead)).auditNotes[0]).toMatchObject({action:'mark-added',message:'Aisha marked the medals Added'});
   // Pressing it again, as a second lead might at the same moment, changes nothing and adds no note.
   const notes=(await read(lead)).auditNotes.length;
   expect((await call(otherLead,'/api/lead/events/R7/added',{added:true})).statusCode).toBe(200);
   expect((await read(lead)).auditNotes).toHaveLength(notes);
   expect((await call(otherLead,'/api/lead/events/R7/added',{added:false})).statusCode).toBe(200);
-  expect((await read(lead)).results.added).toBe(false);
+  expect((await read(lead)).results.added.state).toBe('to-add');
 });
 test('medals that are not confirmed cannot be marked Added, and a volunteer cannot mark them',async()=>{
   const {volunteer,lead,confirm,read}=await start();
@@ -53,29 +53,34 @@ test('medals that are not confirmed cannot be marked Added, and a volunteer cann
   await confirm();
   expect((await call(volunteer,'/api/lead/events/R7/added',{added:true})).statusCode).toBe(403);
   expect((await call(lead,'/api/lead/events/R7/added',{added:'yes'})).statusCode).toBe(400);
-  expect((await read(lead)).results.added).toBe(false);
+  expect((await read(lead)).results.added.state).toBe('to-add');
 });
-test('the mark clears when a medal place changes, but stays when the medals are reopened and confirmed unchanged',async()=>{
+test('the mark names who added the medals and when, and reopening the medals clears it even when they are confirmed again unchanged',async()=>{
+  const {lead,confirm,read,card}=await start();
+  await confirm();
+  await call(lead,'/api/lead/events/R7/added',{added:true});
+  const {added}=(await read(lead)).results;
+  expect(added).toMatchObject({state:'added',by:'Aisha'});
+  expect(Date.parse((added as {at:string}).at)).toBeGreaterThan(0);
+  await call(lead,'/api/lead/events/R7/reopen-stage',{stage:'event',comment:'Look again'});
+  expect((await read(lead)).results.added).toEqual({state:'to-add'});
+  await confirm();
+  expect((await read(lead)).results.added).toEqual({state:'to-add'});
+  expect((await card(lead)).added).toEqual({state:'to-add'});
+});
+test('a correction that changes the confirmed medals reads Changed since added until the scorer marks them again',async()=>{
   const {lead,confirm,read,exported}=await start();
   await confirm();
   await call(lead,'/api/lead/events/R7/added',{added:true});
-  expect((await read(lead)).results.added).toBe(true);
-  // Reopened, the medals are not confirmed, so nothing is Added; the same medals again are still the ones added.
-  await call(lead,'/api/lead/events/R7/reopen-stage',{stage:'event',comment:'Look again'});
-  expect((await read(lead)).results.added).toBe(false);
-  await confirm();
-  expect((await read(lead)).results.added).toBe(true);
-  // 1st place's wristband is corrected: a different podium, so the old mark is gone.
-  await call(lead,'/api/lead/events/R7/reopen-stage',{stage:'event',comment:'Wrong number'});
   const heat=(await read(lead)).results.races[0]!.race.id;
-  const race=(await call(lead,`/api/lead/races/${heat}`)).json();
-  const first=race.race.parts.runners.value[0].id as string;
+  const first=(await call(lead,`/api/lead/races/${heat}`)).json().race.parts.runners.value[0].id as string;
   expect((await call(lead,`/api/lead/races/${heat}/runners/${first}/correct-number`,{expectedWristband:1,wristband:77,keepWarnings:true})).statusCode).toBe(200);
-  await confirm();
   const changed=await read(lead);
   expect(changed.results.inputRunning?.first).toBe(77);
-  expect(changed.results.added).toBe(false);
+  expect(changed.results.added).toEqual({state:'changed'});
   expect(await exported()).toEqual({header:'Added',cell:null});
+  await call(lead,'/api/lead/events/R7/added',{added:true});
+  expect((await read(lead)).results.added.state).toBe('added');
 });
 test('the Day export marks Added events Yes in the Added column of Input - Running',async()=>{
   const {lead,confirm,exported}=await start();
