@@ -36,12 +36,13 @@ test('a deleted final with no times brings "+ Final" back on Races and in New ra
   const rows=page.getByRole('list',{name:'Who is here'}).getByRole('listitem');
   await expect(rows).toHaveText([new RegExp(`1st fastest\\s*${n(1)}`),new RegExp(`2nd fastest\\s*${n(2)}`)]);
   await expect(rows.locator('button[aria-pressed="true"]')).toHaveCount(0);
+  // Races opens at once with the snapshot it showed last ("+ Final"), so the chips are read until the stream brings the final.
   await press(page.getByRole('button',{name:'Back to Races',exact:true}));
-  await expect(card).toBeVisible();expect(await chipTexts(card)).toEqual(['H1','F']);
+  await expect.poll(()=>chipTexts(card),live).toEqual(['H1','F']);
   // Deleted for good: the same, and "+ Final" on the card makes it again.
   await deleteFinal(page,name,true);
   await expect(plusFinal).toBeVisible(live);
   expect(await chipTexts(card)).toEqual(['H1','+ Final']);
   await makeFinal(page,name,'Boy Cubs');
-  expect(await chipTexts(card)).toEqual(['H1','F']);
+  await expect.poll(()=>chipTexts(card),live).toEqual(['H1','F']);
 });
