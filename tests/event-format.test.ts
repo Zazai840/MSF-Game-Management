@@ -75,6 +75,8 @@ test('switch all to Timed turns every event Timed except one whose final is made
   const events=(await call(lead,'/api/day')).json().events;
   expect(events.filter((item:any)=>item.format==='heats').map((item:any)=>item.code)).toEqual(['R1']);
   expect(await event('R2')).toMatchObject({format:'timed',races:[1]});
+  expect((await call(lead,'/api/day/events/format',{format:'heats'})).statusCode).toBe(200);
+  expect((await call(lead,'/api/day')).json().events.every((item:any)=>item.format==='heats')).toBe(true);
   expect((await call(lead,'/api/day/events/format',{format:'fast'})).statusCode).toBe(400);
   expect((await call(jo,'/api/day/events/format',{format:'timed'})).statusCode).toBe(403);
 });

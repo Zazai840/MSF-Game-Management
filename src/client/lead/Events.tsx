@@ -40,7 +40,7 @@ export function Events({view,day,updated,error,onRefresh,onOpen,onBack,onSaved}:
 function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|null;updated:string;error:unknown;onRefresh:()=>Promise<void>;onOpen:(view:View)=>void;onSaved:()=>Promise<void>}) {
   const {busy,save}=useSave(onSaved);
   const [openId,setOpenId]=useState<DayEvent['id']|null>(null);
-  const [allOpen,setAllOpen]=useState(false);
+  const [allTo,setAllTo]=useState<DayEvent['format']|null>(null);
   const [formatId,setFormatId]=useState<DayEvent['id']|null>(null);
   const [refused,setRefused]=useState<unknown>(null);
   const open=day?.events.find(event=>event.id===openId),switching=day?.events.find(event=>event.id===formatId);
@@ -54,10 +54,10 @@ function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|nul
     const failure=await save(`day/events/${encodeURIComponent(event.code)}/format`,{format},{kind:'format',title:eventTitle(event),format},()=>setFormatId(null));
     if(failure) setRefused(failure);
   }
-  const movable=day?.events.filter(event=>!event.formatLock && event.format!=='timed').length??0,kept=day?.events.filter(event=>event.formatLock && event.format!=='timed').length??0;
-  async function switchAll() {
+  const countFor=(format:DayEvent['format'])=>({movable:day?.events.filter(event=>!event.formatLock && event.format!==format).length??0,kept:day?.events.filter(event=>event.formatLock && event.format!==format).length??0});
+  async function switchAll(format:DayEvent['format']) {
     setRefused(null);
-    const failure=await save('day/events/format',{format:'timed'},{kind:'all-format',format:'timed',kept},()=>setAllOpen(false));
+    const failure=await save('day/events/format',{format},{kind:'all-format',format,kept:countFor(format).kept},()=>setAllTo(null));
     if(failure) setRefused(failure);
   }
   return <LeadHeader title="Events" up="Day setup" body={<><main className="rz-main">
@@ -70,7 +70,7 @@ function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|nul
       <button type="button" className="rz-chip rz-eventrow__format" aria-label={`${formats[event.format]} · ${eventTitle(event)}`} onClick={()=>{setRefused(null);setFormatId(event.id);}}>
         {event.formatLock && <Icon name="lock"/>}{formats[event.format]}{!event.formatLock && <Icon name="swap"/>}</button>
     </li>)}</ul>}
-    {day && movable>0 && <button type="button" className="rz-btn rz-btn--block" onClick={()=>{setRefused(null);setAllOpen(true);}}><Icon name="swap"/>Switch all events to Timed</button>}
+    {day && (['timed','heats'] as const).map(format=>countFor(format).movable>0 && <button key={format} type="button" className="rz-btn rz-btn--block" onClick={()=>{setRefused(null);setAllTo(format);}}><Icon name="swap"/>Switch all to {format==='timed'?'Timed':'Heats'}</button>)}
     <button type="button" className="rz-btn rz-btn--block" onClick={()=>onOpen({kind:'new-event'})}><Icon name="plus"/>Add an event</button>
   </main><footer className="rz-footer"><UpdatedAt time={updated} onRefresh={()=>void onRefresh()}/></footer>
   {open && <Sheet title={eventTitle(open)} onClose={()=>setOpenId(null)}>
@@ -80,13 +80,13 @@ function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|nul
       <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void toggle(open)}>{open.enabled?'Switch off':'Switch on'}</button>
     </div>
   </Sheet>}
-  {allOpen && <Sheet title="Switch all events to Timed" onClose={()=>setAllOpen(false)}>
-    <FormatPath label="After" format="timed"/>
-    <p className="rz-sheet__text">{movable===1?'1 event':`${movable} events`} will have no heats. Races already run keep their times.{kept>0 && ` ${kept===1?'1 event keeps':`${kept} events keep`} its format: its final is made or medals are decided.`}</p>
+  {allTo && <Sheet title={`Switch all events to ${formats[allTo]}`} onClose={()=>setAllTo(null)}>
+    <FormatPath label="After" format={allTo}/>
+    <p className="rz-sheet__text">{countFor(allTo).movable===1?'1 event':`${countFor(allTo).movable} events`} {allTo==='timed'?'will have no heats':'will have heats then a final'}. Races already run keep their times.{countFor(allTo).kept>0 && ` ${countFor(allTo).kept===1?'1 event keeps':`${countFor(allTo).kept} events keep`} its format: its final is made or medals are decided.`}</p>
     {refused!==null && <ErrorCallout error={refused} action="save"/>}
     <div className="rz-sheet__actions">
-      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={busy} onClick={()=>void switchAll()}>Switch all to Timed</button>
-      <button type="button" className="rz-btn rz-btn--small rz-btn--block" onClick={()=>setAllOpen(false)}>Cancel</button>
+      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={busy} onClick={()=>void switchAll(allTo)}>Switch all to {formats[allTo]}</button>
+      <button type="button" className="rz-btn rz-btn--small rz-btn--block" onClick={()=>setAllTo(null)}>Cancel</button>
     </div>
   </Sheet>}
   {switching && <FormatSheet event={switching} busy={busy} refused={refused} onSwitch={format=>void switchFormat(switching,format)}
