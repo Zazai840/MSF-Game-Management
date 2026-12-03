@@ -49,3 +49,22 @@ test('a Correct number that clashes with another child offers Fix the finishing 
   await eventTab(page,'Notes');
   await expect(page.getByRole('list',{name:'Audit notes'})).toContainText(`${n(1)} takes ${n(7)}'s place and time`);
 });
+/** Review finding: a clash with a child who has no place offers no swap, and says why in the one callout. */
+test('a Correct number that clashes with a child who did not finish shows no swap button, only why',async({openPhone},info)=>{
+  const code=await ownCode(),name=ownName('Clash no place'),n=await ownWristbands('Boy Cubs',3);
+  await ownEvent((await openPhone(ownName('Clash no place setup'),{lead:true})).page.request,code,name,'Boy Cubs');
+  const {page,token}=await openPhone(ownName('Clash no place lead'),{lead:true});
+  await recordRace(page.request,token,code,[1,2,3].map(n),[900,1000]);
+  await openLeadsBarTab(page,'Results');await press(resultsCard(page,code));await eventTab(page,'Heats');
+  await press(page.getByRole('button',{name:new RegExp(`^Runner ${n(1)} · Heat`)}));
+  await press(page.getByRole('dialog',{name:`Runner ${n(1)}`,exact:true}).getByRole('button',{name:'Correct number',exact:true}));
+  const input=page.getByLabel('New wristband number',{exact:true});
+  await input.fill(String(n(3)));await input.press('Enter');
+  const clash=page.getByRole('alert').filter({hasText:`${n(3)} is already in this race.`});
+  await press(clash.getByRole('button',{name:'Fix the finishing order',exact:true}));
+  await press(page.getByRole('dialog',{name:'Fix the finishing order',exact:true}).getByRole('button',{name:'Swap places',exact:true}));
+  await expect(page.getByRole('alert')).toHaveCount(1);
+  await expect(clash).toContainText('Both children need a place in the finishing order to swap');
+  await expect(clash.getByRole('button')).toHaveCount(0);
+  expect(await lookProblems(page)).toEqual([]);await page.screenshot({path:info.outputPath('no-place.png'),fullPage:true});
+});
