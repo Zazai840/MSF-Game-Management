@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Phone } from '../../shared/domain.js';
 import type { DayEvent } from '../../shared/day.js';
 import { resultName,type LeaderboardRow } from '../../shared/results-rules.js';
-import { finalTakesChanges,lineUpChangeLine,noLineUpChangeLine,openCallUp,placeFree,type FinalEntry } from '../../shared/finals.js';
+import { finalTakesChanges,lineUpChangeLine,lineUpLockedLine,noLineUpChangeLine,openCallUp,placeFree,type FinalEntry } from '../../shared/finals.js';
 import { entryName,isTeamEntry,type RaceEntry } from '../../shared/races.js';
 import type { RelayTeam } from '../../shared/teams.js';
 import { readTeamLists } from '../relays/teams.js';
@@ -70,12 +70,16 @@ export function finalRoutes(app:FastifyInstance,pool:pg.Pool) {
   // A heat fix moved the fastest 6 after the final was made: the lead's one tap brings the line-up back in step, until its finishing order is recorded.
   action('POST','/api/lead/events/:code/update-line-up','Lead',async(request,_reply,phone)=>{
     const {value}=rulingDetails(request.body,false);
-    if(!Array.isArray(value.expectedJoining) || !value.expectedJoining.every(id=>typeof id==='string')) throw new Refusal(400,'Check the line-up change again');
+    const ids=(sent:unknown)=>Array.isArray(sent) && sent.every(id=>typeof id==='string')?[...sent as string[]].sort().join():null;
+    const expected=[ids(value.expectedLeaving),ids(value.expectedJoining)];
+    if(expected.includes(null)) throw new Refusal(400,'Check the line-up change again');
     return rulingChange(pool,phone,async(client,current)=>{
       const detail=await readEventResults(client,current.dayId,(request.params as {code:string}).code),final=detail.results.finalResults,change=final?.lineUpChange;
+      if(final && (final.hasRun || final.orderRecorded)) throw new Refusal(409,lineUpLockedLine);
       if(!final || !change) throw new Refusal(409,noLineUpChangeLine);
-      const now=change.joining.map(row=>row.entryId).sort().join();
-      if(now!==[...value.expectedJoining as string[]].sort().join()) throw new Refusal(409,'The line-up change has moved - check it again');
+      // Both sides are compared: a later heat fix may change only who leaves.
+      const now=[change.leaving.map(entry=>entry.finalEntryId),change.joining.map(row=>row.entryId)].map(list=>[...list].sort().join());
+      if(now.join('|')!==expected.join('|')) throw new Refusal(409,'The line-up change has moved - check it again');
       const race=await readRace(client,current.dayId,final.raceId);requireStageOpen(race);
       const teams=await relayTeams(client,current.dayId,detail.event.id),leaving=new Set(change.leaving.map(entry=>entry.finalEntryId));
       const sameHeatEntry=(entry:FinalEntry,row:LeaderboardRow)=>entry.heatRaceId===row.raceId && entry.heatEntryId===row.entryId;
@@ -86,7 +90,13 @@ export function finalRoutes(app:FastifyInstance,pool:pg.Pool) {
         if(stays) return [{...stays,seed:index+1,heatRank:row.position!}];
         return join?[{finalEntryId:join.entryId,heatRaceId:row.raceId,heatEntryId:row.entryId,heatWristband:row.wristband,heatRank:row.position!,seed:index+1,kind:'qualifier' as const,absent:false,runner:finalist(teams,row,join.entryId)}]:[];
       });
-      const entries=[...qualifiers,...final.entries.filter(entry=>entry.kind==='call-up' && !leaving.has(entry.finalEntryId))];
+      // A call-up in the fastest 6 now takes that rank's seed; any other keeps the place of the finalist it replaced, which may have moved, so two entries never share a seed.
+      const seedOf=new Map(qualifiers.map(entry=>[entry.finalEntryId,entry.seed]));
+      const callUps=final.entries.filter(entry=>entry.kind==='call-up' && !leaving.has(entry.finalEntryId)).map(entry=>{
+        const rank=detail.results.qualifiers.findIndex(row=>sameHeatEntry(entry,row)),replaced=seedOf.get(entry.replacesEntryId??'');
+        return {...entry,seed:rank>=0?rank+1:replaced??entry.seed};
+      });
+      const entries=[...qualifiers,...callUps];
       await client.query('UPDATE race_finals SET entries=$1,generation=$2 WHERE race_id=$3',[JSON.stringify(entries),randomUUID(),race.id]);
       // A leaver Here goes from the race too; the joiners are not Here until marked at the final's check-in.
       await publishPart(client,current,race,'runners',(race.parts.runners.value||[]).filter(runner=>!leaving.has(runner.id)));

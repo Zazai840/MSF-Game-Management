@@ -33,7 +33,7 @@ async function start() {
     const entry=heat.race.parts.runners.value!.find((runner:any)=>runner.wristband===wristband)!;
     expect((await call(lead,`/api/lead/races/${heat.race.id}/runners/${entry.id}/disqualify`,{reason:'Two false starts'})).statusCode).toBe(200);
   };
-  const update=async()=>call(lead,'/api/lead/events/R3/update-line-up',{expectedJoining:(await read()).results.finalResults!.lineUpChange!.joining.map(row=>row.entryId)});
+  const update=async()=>call(lead,'/api/lead/events/R3/update-line-up',{expectedLeaving:(await read()).results.finalResults!.lineUpChange!.leaving.map(entry=>entry.finalEntryId),expectedJoining:(await read()).results.finalResults!.lineUpChange!.joining.map(row=>row.entryId)});
   return {volunteer,lead,setup,final,read,lineUp,disqualify,update};
 }
 const unmarked=(wristbands:number[])=>wristbands.map(wristband=>[wristband,null]);
@@ -72,14 +72,14 @@ test('once the finishing order is recorded a heat fix offers no update and the s
   const before=await lineUp();
   await disqualify(1066);
   expect((await read()).results.finalResults!.lineUpChange).toBeNull();
-  const refused=await call(lead,'/api/lead/events/R3/update-line-up',{expectedJoining:[]});
-  expect([refused.statusCode,refused.json()]).toEqual([409,{message:'The line-up already matches the heats'}]);
+  const refused=await call(lead,'/api/lead/events/R3/update-line-up',{expectedLeaving:[],expectedJoining:[]});
+  expect([refused.statusCode,refused.json()]).toEqual([409,{message:"The final's finishing order is recorded - its line-up stays"}]);
   expect(await lineUp()).toEqual(before);
 });
 test('an update from a callout that has since moved is refused and changes nothing',async()=>{
   const {lead,read,lineUp,disqualify}=await start();
   await disqualify(1066);
-  const refused=await call(lead,'/api/lead/events/R3/update-line-up',{expectedJoining:['an-old-entry']});
+  const refused=await call(lead,'/api/lead/events/R3/update-line-up',{expectedLeaving:[],expectedJoining:['an-old-entry']});
   expect([refused.statusCode,refused.json()]).toEqual([409,{message:'The line-up change has moved - check it again'}]);
   expect(await lineUp()).toEqual(unmarked([1023,1066,1088,1005,1012,1110]));
   expect((await read()).results.finalResults!.lineUpChange).not.toBeNull();
@@ -87,5 +87,50 @@ test('an update from a callout that has since moved is refused and changes nothi
 test('a volunteer cannot update the line-up',async()=>{
   const {volunteer,disqualify}=await start();
   await disqualify(1066);
-  expect((await call(volunteer,'/api/lead/events/R3/update-line-up',{expectedJoining:[]})).statusCode).toBe(403);
+  expect((await call(volunteer,'/api/lead/events/R3/update-line-up',{expectedLeaving:[],expectedJoining:[]})).statusCode).toBe(403);
+});
+
+test('a heat fix that leaves the heats and the line-up in step is refused as already matching',async()=>{
+  const {lead}=await start();
+  const refused=await call(lead,'/api/lead/events/R3/update-line-up',{expectedLeaving:[],expectedJoining:[]});
+  expect([refused.statusCode,refused.json()]).toEqual([409,{message:'The line-up already matches the heats'}]);
+});
+test('a callout from before a second fix that changed only who leaves is refused',async()=>{
+  const {volunteer,lead,setup,read,lineUp,disqualify}=await start();
+  await setup.attend(volunteer,'R3',[1023,1066,1005,1012],[1088,1110]);
+  // 1135 and 1047 are called up for 1088 and 1110, so a fix to either leaves nobody to join.
+  for(let calls=0;calls<2;calls++) await call(lead,'/api/lead/events/R3/call-up',{expectedHeatEntryId:(await read()).results.finalResults!.nextCallUp!.entryId});
+  const before=await lineUp();
+  await disqualify(1088);
+  const old=(await read()).results.finalResults!.lineUpChange!;
+  expect([old.leaving.map(entry=>entry.heatWristband),old.joining]).toEqual([[1088],[]]);
+  await disqualify(1110);
+  const next=(await read()).results.finalResults!.lineUpChange!;
+  expect([next.leaving.map(entry=>entry.heatWristband),next.joining]).toEqual([[1088,1110],[]]);
+  const refused=await call(lead,'/api/lead/events/R3/update-line-up',{expectedLeaving:old.leaving.map(entry=>entry.finalEntryId),expectedJoining:[]});
+  expect([refused.statusCode,refused.json()]).toEqual([409,{message:'The line-up change has moved - check it again'}]);
+  expect(await lineUp()).toEqual(before);
+});
+test('an Absent leaver is replaced by the next fastest with no free place left; a later Absent mark on a finalist who stays offers the call-up',async()=>{
+  const {volunteer,setup,read,lineUp,disqualify,update}=await start();
+  await setup.attend(volunteer,'R3',[1023,1066,1005,1012,1110],[1088]);
+  await disqualify(1088);
+  expect((await update()).statusCode).toBe(200);
+  expect(await lineUp()).toEqual([[1023,'here'],[1066,'here'],[1005,'here'],[1012,'here'],[1110,'here'],[1135,null]]);
+  const none=(await read()).results.finalResults!;
+  expect([none.vacancy,none.lineUpChange]).toEqual([null,null]);
+  await setup.attend(volunteer,'R3',[1023,1066,1005,1110,1135],[1012]);
+  const offered=(await read()).results.finalResults!;
+  expect([offered.vacancy!.heatWristband,offered.nextCallUp!.wristband]).toEqual([1012,1047]);
+});
+test('a leaver after a call-up: seeds stay one each, so the Absent finalist keeps its free place and the next call-up is offered',async()=>{
+  const {volunteer,lead,setup,read,disqualify,update}=await start();
+  await setup.attend(volunteer,'R3',[1023,1066,1005,1012,1110],[1088]);
+  await call(lead,'/api/lead/events/R3/call-up',{expectedHeatEntryId:(await read()).results.finalResults!.nextCallUp!.entryId});
+  await disqualify(1012);
+  expect((await update()).statusCode).toBe(200);
+  const final=(await read()).results.finalResults!;
+  expect(final.entries.map(entry=>[entry.heatWristband,entry.seed])).toEqual([[1023,1],[1066,2],[1088,3],[1005,4],[1110,5],[1135,6]]);
+  // 5 runners and the Absent 1088: its place is free, so 1047 is offered.
+  expect([final.vacancy!.heatWristband,final.nextCallUp!.wristband]).toEqual([1088,1047]);
 });

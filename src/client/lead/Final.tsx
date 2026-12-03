@@ -31,9 +31,9 @@ export function Final({event,final,notes,onSaved,onRunner}:{event:DayEvent;final
     catch(error) {setError(error);}
     finally {setBusy(false);}
   }
-  async function updateLineUp(expectedJoining:string[]) {
+  async function updateLineUp(expectedLeaving:string[],expectedJoining:string[]) {
     setBusy(true);setError(null);
-    try {onSaved(await api<EventResultsRead>(`lead/events/${encodeURIComponent(event.code)}/update-line-up`,{expectedJoining}));toast({message:toastLine({kind:'line-up-updated'})});}
+    try {onSaved(await api<EventResultsRead>(`lead/events/${encodeURIComponent(event.code)}/update-line-up`,{expectedLeaving,expectedJoining}));toast({message:toastLine({kind:'line-up-updated'})});}
     catch(error) {setError(error);}
     finally {setBusy(false);}
   }
@@ -52,7 +52,7 @@ export function Final({event,final,notes,onSaved,onRunner}:{event:DayEvent;final
     {error!==null && <ErrorCallout error={error} action="save"/>}
     {/* A heat fix changed who qualifies: said first, with its one button, until the finishing order is recorded. */}
     {change && <Callout status message={<><strong>A heat fix changed the line-up.</strong> {lineUpChangeLine(change.leaving.map(entry=>who(finalist(entry.finalEntryId,entry.runner)??{wristband:entry.heatWristband})),change.joining.map(row=>resultName(row)))}.</>}
-      actions={<button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void updateLineUp(change.joining.map(row=>row.entryId))}>{busy?'Saving…':'Update the line-up'}</button>}/>}
+      actions={<button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void updateLineUp(change.leaving.map(entry=>entry.finalEntryId),change.joining.map(row=>row.entryId))}>{busy?'Saving…':'Update the line-up'}</button>}/>}
     {final.leaderboard.length?<ol className="rz-lead-rows" aria-label="Final leaderboard">{final.leaderboard.map(row=><li key={row.entryId}>
       <button type="button" className="rz-lead-row" aria-label={`${resultLabel(row)} · Final`} onClick={()=>onRunner(row)}>
         <span className="rz-lead-row__place">{row.medalPlace?<span className="rz-lead-row__medal"><Star/><span>{row.position}</span></span>:row.position?ordinal(row.position):'-'}</span>

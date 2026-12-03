@@ -14,6 +14,8 @@ export interface LineUpChange { leaving:FinalEntry[]; joining:LeaderboardRow[] }
 export interface FinalResults extends FinalField { raceId:string; runners:readonly RaceEntry[]; leaderboard:LeaderboardRow[]; nextCallUp:LeaderboardRow|null; vacancy:FinalEntry|null;
   /** What `Update the line-up` would change, or null when the line-up still matches the heats or its finishing order is recorded (see `lineUpChange`). */
   lineUpChange:LineUpChange|null;
+  /** The final's finishing order is recorded (a placed or Did not finish runner): its line-up no longer follows the heats. */
+  orderRecorded:boolean;
   /** Attendance has been published (an individual Here or Absent, or a relay child Here), or a finishing order recorded. */
   started:boolean }
 /**
@@ -65,7 +67,7 @@ export function finalResults(state:EventState,heats:readonly LeaderboardRow[]):F
   const started=race.final.hasRun || !!(race.finish?.order.length || race.finish?.didNotFinish.length) || [...race.final.entries,...race.final.additionalEntries||[]].some(entry=>entry.absent || entry.wasHere)
     || race.runners.some(runner=>isTeamEntry(runner) && runner.legs.some(leg=>leg.here));
   const orderRecorded=!!(race.finish?.order.length || race.finish?.didNotFinish.length);
-  return {...race.final,raceId:race.id,runners:race.runners,leaderboard:finalRows(state,race),nextCallUp,vacancy,started,lineUpChange:lineUpChange(race.final,orderRecorded,heats)};
+  return {...race.final,raceId:race.id,runners:race.runners,leaderboard:finalRows(state,race),nextCallUp,vacancy,started,lineUpChange:lineUpChange(race.final,orderRecorded,heats),orderRecorded};
 }
 /** A finalist's place in the line-up at the final's check-in: "1st fastest", "Called up" or "Added". */
 /** A final still taking call-ups and added teams: its heats are complete and it has not run. */
@@ -99,5 +101,7 @@ export const lineUpChangeLine=(leaving:readonly string[],joining:readonly string
   const list=(names:readonly string[])=>names.length<2?names.join(''):`${names.slice(0,-1).join(', ')} and ${names.at(-1)}`;
   return [leaving.length&&`${list(leaving)} ${leaving.length>1?'leave':'leaves'} the line-up`,joining.length&&`${list(joining)} ${joining.length>1?'join':'joins'}`].filter(Boolean).join('; ');
 };
-/** "Update the line-up" refused, on the phone and the server, once the finishing order is recorded or when there is nothing to update. */
+/** "Update the line-up" refused, on the phone and the server, when the heats and the line-up agree. */
 export const noLineUpChangeLine='The line-up already matches the heats';
+/** "Update the line-up" refused once the finishing order is recorded or the final has run: the line-up stays as it was. */
+export const lineUpLockedLine="The final's finishing order is recorded - its line-up stays";
