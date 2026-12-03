@@ -60,6 +60,10 @@ _Avoid_: Final heat, medal race
 The 6 qualifiers for a final, fastest heat time first, produced when a lead makes the final with + Final. Runners added to the final afterwards are not part of the line-up.
 _Avoid_: Finalists list, running heats sheet, start list
 
+**Update the line-up**:
+The Final tab's one button after a heat fix (a disqualification, or a fixed time, order or wristband) changes who is in the fastest 6 of a final already made. Its callout names who leaves and who joins; the button removes the leavers (with their Here or Absent mark) and adds the joiners with no mark. Finalists who stay keep their marks, and a runner called up stays while their heat result still ranks. It is offered until the final's finishing order is recorded, and writes an audit note.
+_Avoid_: Refresh the final, remake the final
+
 **Results without a final**:
 A zone lead's call, on an event with heats, to award its medals to the 3 fastest heat times instead of running its final.
 _Avoid_: Skip final, cancel final, no final, heat-time medals
