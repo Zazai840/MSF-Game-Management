@@ -31,4 +31,17 @@ test('one lead marks confirmed medals Added and another lead\'s Results shows wh
   await press(resultsCard(second,code));
   await press(second.getByRole('button',{name:'Take off Added mark',exact:true}));
   await expect(first.getByRole('button',{name:'Mark as added',exact:true})).toBeVisible({timeout:15000});
+  // Marked, then the medals are reopened and confirmed again unchanged: the event reads Changed since added, under To add.
+  const lead={headers:{authorization:`Bearer ${owner()}`}};
+  await press(first.getByRole('button',{name:'Mark as added',exact:true}));
+  await expect(first.getByRole('button',{name:'Take off Added mark',exact:true})).toBeVisible();
+  expect((await request.post(`/api/lead/events/${code}/reopen-stage`,{...lead,data:{stage:'event',comment:'Look again'}})).ok()).toBe(true);
+  expect((await request.post(`/api/lead/events/${code}/complete-stage`,{...lead,data:{stage:'event'}})).ok()).toBe(true);
+  await expect(first.getByText('Changed since added',{exact:true})).toBeVisible({timeout:15000});
+  await expect(first.getByRole('button',{name:'Mark as added',exact:true})).toBeVisible();
+  expect(await lookProblems(first)).toEqual([]);
+  await first.screenshot({path:info.outputPath('added-changed.png'),fullPage:true});
+  await back(first,'Results');
+  await expect(under(first,'To add').filter({hasText:name})).toHaveCount(1);
+  await expect(under(first,'Added').filter({hasText:name})).toHaveCount(0);
 });
