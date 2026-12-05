@@ -19,8 +19,11 @@ test('Join offers Running and Jumping, and a Jumping join lands on the Jumping Z
   await page.screenshot({path:info.outputPath('join-jumping.png')});
   await join(page,ownName('Jumping recorder'));
   await expect(header(page)).toContainText('Jumping Zone');
-  await expect(jobBand(page,'Recorder')).toHaveText('Your role is Recorder');
-  expect(await jobBand(page,'Recorder').evaluate(band=>getComputedStyle(band).backgroundColor)).toBe(jumpingPurple);
+  // Recorder is the zone's only job, so a volunteer's band says it but offers no Change job button.
+  const band=page.locator('.rz-jobband');
+  await expect(band).toHaveText('Your role is Recorder');
+  await expect(page.getByRole('button',{name:/Change job$/})).toHaveCount(0);
+  expect(await band.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(jumpingPurple);
   await expect(jumpingCards(page)).toHaveCount(12);
   await expect(page.getByRole('article',{name:'Speed Bounce · Girl Cubs'})).toContainText('Number of jumps');
   await expect(page.getByRole('article',{name:'Long Jump · Boy Scouts'})).toContainText('Distance in cm');

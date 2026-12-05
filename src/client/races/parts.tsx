@@ -57,9 +57,11 @@ export function Screen({screen,wide=false,narrow=false,children}:{screen:string;
   </div>;
 }
 /** The job band, full width below the top bar on Races and on a race: "Your role is FINISH LINE" on the job's colour. It opens Switch job. */
-export function JobBand({role,onOpen}:{role:Job;onOpen:()=>void}) {
+export function JobBand({role,onOpen}:{role:Job;onOpen?:()=>void}) {
+  const words=<><Icon name={roleIcons[role]}/><span>Your role is <strong>{jobLabels[role]}</strong></span></>;
+  if(!onOpen) return <div className={`rz-jobband rz-jobband--${role}`}>{words}</div>;
   return <button type="button" className={`rz-jobband rz-jobband--${role}`} aria-label={`Your role is ${jobLabels[role]}. Change job`} onClick={onOpen}>
-    <Icon name={roleIcons[role]}/><span>Your role is <strong>{jobLabels[role]}</strong></span><Icon name="chevron-down" className="rz-icon--chevron"/>
+    {words}<Icon name="chevron-down" className="rz-icon--chevron"/>
   </button>;
 }
 /**

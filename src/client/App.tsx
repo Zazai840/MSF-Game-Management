@@ -147,7 +147,8 @@ export function App() {
     const sheet=roleSheet && <RoleSheet role={job} zone={zone} lead={isLead} onChoose={choose} onZone={chooseZone} onLead={refresh} onClose={()=>setRoleSheet(false)}/>;
     const pickTab=(tab:HomeTab)=>{setHomeTab(tab);phoneStorage.rememberHomeTab(tab);};
     const toResults=(opening:ResultsTarget)=>go(resultsView(opening),{opening});
-    const bar=<><HomeBar>{avatar}</HomeBar><JobBand role={job} onOpen={()=>setRoleSheet(true)}/></>;
+    // A volunteer in the jumping zone has one job and cannot change zone, so their band is a plain label, not a button.
+    const bar=<><HomeBar>{avatar}</HomeBar><JobBand role={job} onOpen={zone==='jumping' && !isLead?undefined:()=>setRoleSheet(true)}/></>;
     if(zone==='jumping' && (view.kind==='races' || view.kind==='race')) return <Screen screen="Jumping" wide>{bar}<JumpingHome lead={job==='lead'}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
     if(view.kind==='races' || view.kind==='race') {
       // Only the jumping zone has the Recorder job and it took the branch above, so the race screens never see it. Lead screens take any job.
