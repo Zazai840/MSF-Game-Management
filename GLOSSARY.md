@@ -199,7 +199,7 @@ The number on a child's wristband, which identifies them for the whole of one Ol
 _Avoid_: Competitor number, attendee number, bib number
 
 **Volunteer**:
-A person helping run races in the Running Zone, often an Explorer aged 16 to 18.
+A person helping in the Running Zone (running races) or the Jumping Zone (recording jumps), often an Explorer aged 16 to 18.
 _Avoid_: Official, marshal, operator
 
 **Zone lead**:

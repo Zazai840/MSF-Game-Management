@@ -1,5 +1,5 @@
 import {expect,join,jobBand,lookProblems,openLeadsBarTab,ownName,press,test,type Page} from './fixtures.js';
-// Intent: MSG2-25's approved plan, part zones-foundation. Join asks which zone, and the header, role band, Home and a lead's switch follow it; running is unchanged.
+// Intent: the Jumping Zone's first piece. Join asks which zone, and the header, role band, Home and a lead's switch follow it; running is unchanged.
 const zoneGroup=(page:Page)=>page.getByRole('radiogroup',{name:'Which zone?',exact:true});
 const pickZone=(page:Page,zone:'Running'|'Jumping')=>press(zoneGroup(page).getByRole('radio',{name:new RegExp(`^${zone}`)}));
 const header=(page:Page)=>page.getByRole('banner');
@@ -88,10 +88,13 @@ test('a phone remembers its zone after a log out: Join offers Jumping again, and
   await page.getByRole('menuitem',{name:'Log out'}).click();
   await expect(page.getByRole('heading',{level:1,name:/^Join the Jumping Zone$|^Someone else\? Join$/})).toBeVisible();
   await expect(zoneGroup(page).getByRole('radio',{name:/^Jumping/})).toHaveAttribute('aria-checked','true');
-  expect(await page.evaluate(()=>localStorage.getItem('msf:zone'))).toBe('jumping');
   // Back to Running: the next join keeps nothing.
   await pickZone(page,'Running');await join(page,ownName('Zone memory two'),{job:'Start line'});
   // The job band shows only once the join has finished; the Join page's header already reads Running.
   await expect(jobBand(page,'Start line')).toBeVisible();
-  expect(await page.evaluate(()=>localStorage.getItem('msf:zone'))).toBeNull();
+  // Running left nothing behind: after a Running log out Join offers Running again.
+  await page.getByRole('button',{name:/: Log out$/}).click();
+  await page.getByRole('menuitem',{name:'Log out'}).click();
+  await expect(page.getByRole('heading',{level:1,name:/^Join the Running Zone$|^Someone else\? Join$/})).toBeVisible();
+  await expect(zoneGroup(page).getByRole('radio',{name:/^Running/})).toHaveAttribute('aria-checked','true');
 });

@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { createApp } from '../src/server/app.js';
 import { signInOwner } from './support/sign-in.js';
-// Intent: MSG2-25's approved plan, part zones-foundation: events carry a zone and a measure, a new day seeds J1-J12, running is unchanged.
+// Intent: the Jumping Zone's first piece: events carry a zone and a measure, a new day seeds J1-J12, running is unchanged.
 let app:FastifyInstance;
 const call=(token:string,url:string,body?:unknown)=>app.inject({method:body===undefined?'GET':'POST',url,headers:{authorization:`Bearer ${token}`},...(body===undefined?{}:{payload:body as object})});
 afterEach(async()=>{await app?.close();});
