@@ -10,6 +10,7 @@ import { reloadApp } from './shell/updates.js';
 import { useSubmit } from './flow/useSubmit.js';
 import { Avatar,Callout,HomeBar,JobBand,Screen,Opening as OpeningLine,ZoneContext,reducedMotion } from './races/parts.js';
 import { JumpingHome } from './races/JumpingHome.js';
+import { HighJump } from './races/HighJump.js';
 import { failureLine } from '../shared/request-failure.js';
 import { LeadHeader,LeadFrame,LeadsBar } from './lead/LeadHeader.js';
 import { RacesHome } from './races/RacesHome.js';
@@ -122,7 +123,7 @@ export function App() {
   function chooseZone(next:Zone) {
     phoneStorage.rememberZone(next);setZone(next);
     if(role && !jobInZone(role,next)) choose('lead');else setRoleSheet(false);
-    if(view.kind==='race') go({kind:'races'});
+    if(view.kind==='race' || view.kind==='jump-event') go({kind:'races'});
   }
   // The toast sits over every screen, so it brings its own screen root (the design system's tokens), as the job sheet does.
   const withToast=(screen:ReactNode)=><ToastContext.Provider value={showToast}>{screen}
@@ -149,8 +150,10 @@ export function App() {
     const toResults=(opening:ResultsTarget)=>go(resultsView(opening),{opening});
     // A volunteer in the jumping zone has one job and cannot change zone, so their band is a plain label, not a button.
     const bar=<><HomeBar>{avatar}</HomeBar><JobBand role={job} onOpen={zone==='jumping' && !isLead?undefined:()=>setRoleSheet(true)}/></>;
-    if(zone==='jumping' && (view.kind==='races' || view.kind==='race')) return <Screen screen="Jumping" wide>{bar}<JumpingHome lead={job==='lead'}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
-    if(view.kind==='races' || view.kind==='race') {
+    // A High Jump event's screen; in the running zone (a typed address) it falls back to Races below.
+    if(zone==='jumping' && view.kind==='jump-event') return <Screen screen="High Jump"><HighJump key={view.code} code={view.code} role={job} avatar={avatar} onBack={toRaces} onRole={isLead?()=>setRoleSheet(true):undefined}/>{sheet}</Screen>;
+    if(zone==='jumping' && (view.kind==='races' || view.kind==='race')) return <Screen screen="Jumping" wide>{bar}<JumpingHome lead={job==='lead'} onOpen={code=>go({kind:'jump-event',code})}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
+    if(view.kind==='races' || view.kind==='race' || view.kind==='jump-event') {
       // Only the jumping zone has the Recorder job and it took the branch above, so the race screens never see it. Lead screens take any job.
       if(job==='recorder') return <JoinJob avatar={avatar} zone={zone} onChoose={choose} onLead={refresh}/>;
       const toRace=(id:string,step?:Step)=>{setGone('');go({kind:'race',id,step});};
