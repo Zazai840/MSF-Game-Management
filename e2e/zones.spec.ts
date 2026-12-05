@@ -22,6 +22,8 @@ test('Join offers Running and Jumping, and a Jumping join lands on the Jumping Z
   await page.screenshot({path:info.outputPath('join-jumping.png')});
   await join(page,ownName('Jumping recorder'));
   await expect(header(page)).toContainText('Jumping Zone');
+  // The zone is new: every Jumping screen says it is in beta.
+  await expect(page.locator('.rz-betaband')).toHaveText('BetaJumping Zone is in beta. Tell a lead if something looks wrong.');
   // Recorder is the zone's only job, so a volunteer's band says it but offers no Change job button.
   const band=page.locator('.rz-jobband');
   await expect(band).toHaveText('Your role is Recorder');
@@ -43,6 +45,7 @@ test('Running joins as before: the Running Zone, Start line, Finish line and Tim
   await page.goto('/');
   await join(page,ownName('Running as before'),{job:'Start line'});
   await expect(header(page)).toContainText('Running Zone');
+  await expect(page.locator('.rz-betaband')).toHaveCount(0);
   await expect(jobBand(page,'Start line')).toBeVisible();
   await expect(page.getByRole('navigation',{name:'Event type'})).toBeVisible();
   await expect(page.getByRole('button',{name:'New race'})).toBeVisible();

@@ -26,6 +26,10 @@ _Avoid_: Race section, running section
 The area of an Olympics day where the jumping events (J1 to J12: Speed Bounce, Long Jump, High Jump) take place. A phone works one zone at a time: Join asks which, and a lead can switch it from the job sheet. Every event belongs to a zone and has a measure: a time (running), a count of jumps, a distance in cm or a cleared height in cm. A jumping event has no heats or final: its Results screen ranks the children by their best (the highest wins), a lead settles any tie that touches 1st, 2nd or 3rd by putting the tied children in order with a comment, then confirms the medals and marks them Added, as for a timed running event.
 _Avoid_: Jump section, field events
 
+**Beta**:
+The strip every Jumping Zone screen carries while the zone is new: "Jumping Zone is in beta. Tell a lead if something looks wrong." It says the zone's screens are still being proven, and is never used for a test build (the Test build avoids it).
+_Avoid_: Preview, experimental
+
 **Recorder**:
 The Jumping Zone's one volunteer job: typing each child's tries. Running's volunteer jobs are the Start line, the Finish line and the Timer.
 _Avoid_: Scorer, judge, marker

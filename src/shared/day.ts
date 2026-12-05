@@ -8,6 +8,8 @@ export const eventTypeNames: Record<EventType,string> = {races:'Races',hurdles:'
 /** The zone an event belongs to, stored with it; a phone works one zone at a time (a lead can switch). */
 export const zones=['running','jumping'] as const;
 export type Zone=typeof zones[number];
+/** The strip every Jumping Zone screen carries while the zone is new. */
+export const jumpingBetaLine='Jumping Zone is in beta. Tell a lead if something looks wrong.';
 export const zoneNames:Record<Zone,string>={running:'Running',jumping:'Jumping'};
 /** What an event's result measures: a time on a clock (running), a count of jumps, a distance in cm, or a cleared height in cm. */
 export const measures=['time','count','cm','height'] as const;
