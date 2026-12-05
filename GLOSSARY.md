@@ -30,6 +30,10 @@ _Avoid_: Jump section, field events
 The Jumping Zone's one volunteer job: typing each child's tries. Running's volunteer jobs are the Start line, the Finish line and the Timer.
 _Avoid_: Scorer, judge, marker
 
+**Bar** (High Jump):
+The height a High Jump event's children are jumping now, in whole cm. The Recorder sets it first, taps Cleared or Failed for each child's try, and raises it once every child still in has cleared it; it never goes down. A child is out after 2 fails in a row (a clear starts the count again), and their best is the highest height they cleared. Each child's tries show on the event's list as chips (115 ✓, 120 ✗ ✗); a Recorder can take back a child's last try while it is at the bar now, and an older one is a lead's to change.
+_Avoid_: Level, rung, ladder
+
 **Section**:
 The competition category a child competes in: Boy Beavers, Girl Beavers, Boy Cubs, Girl Cubs, Boy Scouts or Girl Scouts.
 _Avoid_: Age group, category, division

@@ -88,7 +88,7 @@ export function HomeBar({children}:{children:ReactNode}) {
 /** An event's code, shown only in the Zone lead role (volunteers find their race by name), and never while it is on its way. */
 export const CodeTag=({code,role}:{code:string;role:Job})=>role==='lead' && code?<span className="rz-code-tag">{code}</span>:null;
 /** A race's app bar: back to Races, the event group (with its code in the Zone lead role), then (for a lead) race actions and the avatar. */
-export function RaceBar({title,code,role,onBack,children}:{title:string;code:string;role:Role;onBack:()=>void;children:ReactNode}) {
+export function RaceBar({title,code,role,onBack,children}:{title:string;code:string;role:Job;onBack:()=>void;children:ReactNode}) {
   return <header className="rz-appbar rz-appbar--compact rz-appbar--race"><Pattern/>
     <div className="rz-appbar__race"><button type="button" className="rz-backlink" aria-label="Back to Races" onClick={onBack}><Icon name="chevron-left" className="rz-icon--bold"/></button>
       {/* Up to two lines, the code tag flowing after the last word, so a long event name still shows its section. */}

@@ -8,7 +8,7 @@ import { useScreenName } from '../shell/addresses.js';
  * Home in the jumping zone: the day's jumping events, a heading per kind (Speed Bounce, Long Jump, High Jump) in the
  * programme's order, each card showing what its result is. An event's code is shown only to a lead, as on Races.
  */
-export function JumpingHome({lead}:{lead:boolean}) {
+export function JumpingHome({lead,onOpen}:{lead:boolean;onOpen:(code:string)=>void}) {
   const [events,setEvents]=useState<ZoneEvent[]|null>(null),[error,setError]=useState('');
   useScreenName('Races');
   useEffect(()=>{
@@ -23,6 +23,7 @@ export function JumpingHome({lead}:{lead:boolean}) {
       {events.filter(event=>event.name===kind).map(event=><article key={event.id} className="rz-racecard" aria-label={eventTitle(event)}>
         <div className="rz-racecard__head"><h3 className="rz-racecard__title">{eventTitle(event)}</h3><CodeTag code={event.code} role={lead?'lead':'recorder'}/></div>
         <p className="rz-racecard__status">{measureLines[event.measure]}</p>
+        {event.measure==='height' && <button type="button" className="rz-btn rz-btn--block" onClick={()=>onOpen(event.code)}>Record {eventTitle(event)}</button>}
       </article>)}
     </Fragment>)}
   </main>;

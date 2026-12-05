@@ -94,6 +94,15 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     ALTER TABLE events ADD COLUMN IF NOT EXISTS measure text NOT NULL DEFAULT 'time';
     ALTER TABLE events DROP CONSTRAINT IF EXISTS events_measure_check;
     ALTER TABLE events ADD CONSTRAINT events_measure_check CHECK (measure IN ('time','count','cm','height'));
+    -- High Jump, bar by bar (shared/high-jump.ts): the bar's height now, and every try at it in the order recorded.
+    -- A try is never changed, only taken back (the last one of a child at the bar now), so the order is the record.
+    CREATE TABLE IF NOT EXISTS high_jump_bars (event_id uuid PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE, height integer NOT NULL);
+    CREATE TABLE IF NOT EXISTS high_jump_tries (
+      id uuid PRIMARY KEY, sequence bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+      event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE, wristband integer NOT NULL, height integer NOT NULL,
+      cleared boolean NOT NULL, recorded_by text NOT NULL, recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
+    );
+    CREATE INDEX IF NOT EXISTS high_jump_tries_event ON high_jump_tries(event_id,wristband);
     CREATE TABLE IF NOT EXISTS races (
       id uuid PRIMARY KEY, day_id uuid NOT NULL REFERENCES olympics_days(id), event_id uuid NOT NULL REFERENCES events(id),
       kind text NOT NULL CHECK (kind IN ('heat','final','race')), number integer NOT NULL,
