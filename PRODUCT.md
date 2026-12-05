@@ -23,7 +23,7 @@ Running Zone lets volunteers run every race of an Olympics day on their own phon
 
 ## Positioning
 
-It replaces paper score sheets and stopwatch notes on the field. Its fixed output is the scoring team's existing Excel workbook (Input - Running, Finals, All results, Audit notes, Day details), so the app fits the scoring process instead of changing it. Several phones work the same race live, each doing one job, and the app catches suspicious entries as they are made rather than after the day.
+It replaces paper score sheets and stopwatch notes on the field. Its fixed output is the scoring team's existing Excel workbook (Input - Running, Input - Jumping, Finals, All results, Audit notes, Day details), so the app fits the scoring process instead of changing it. Several phones work the same race live, each doing one job, and the app catches suspicious entries as they are made rather than after the day.
 
 ## Operating Context
 

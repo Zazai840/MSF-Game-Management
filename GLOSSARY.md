@@ -11,11 +11,11 @@ One independent competition day with its own wristbands, events and results; not
 _Avoid_: Event day, session
 
 **Day export**:
-The Excel file of an Olympics day's running results, laid out the way the scoring team uses, and the lasting record of that day. Its Day details tab names the day (Year, Region, Day) and who downloaded it when. Once an event's medals are confirmed, its Final tab (the Heats tab on a timed event or results without a final) shows the Day export line: the 1st, 2nd and 3rd its Input - Running row holds ("1st 2014 · 2nd 2003 · 3rd 2021", on a relay "1st Team 3 · 2nd Team 1 · 3rd Team 2").
+The Excel file of an Olympics day's results (running and jumping), laid out the way the scoring team uses, and the lasting record of that day. Its Input - Running sheet and its last sheet, Input - Jumping, have the same columns, one row per event with its medals. Its Day details tab names the day (Year, Region, Day) and who downloaded it when. Once an event's medals are confirmed, its Final tab (the Heats tab on a timed event or results without a final) shows the Day export line: the 1st, 2nd and 3rd its Input - Running row holds ("1st 2014 · 2nd 2003 · 3rd 2021", on a relay "1st Team 3 · 2nd Team 1 · 3rd Team 2"). A Jumping Zone event shows it on its own Results screen.
 _Avoid_: Backup, archive, dump
 
 **Added mark**:
-The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. If the medals are corrected, or reopened and confirmed again, the event reads "Changed since added" and sits under To add until marked again, whether or not the places turn out the same: the scoring database may hold the old ones. The Day export's Input - Running sheet shows "Yes" in its Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note and leaves the mark as Changed since added.
+The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. If the medals are corrected, or reopened and confirmed again, the event reads "Changed since added" and sits under To add until marked again, whether or not the places turn out the same: the scoring database may hold the old ones. The Day export's Input - Running and Input - Jumping sheets show "Yes" in their Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note and leaves the mark as Changed since added.
 _Avoid_: Uploaded, imported, sent
 
 **Running Zone**:
@@ -23,7 +23,7 @@ The area of an Olympics day where all running events take place.
 _Avoid_: Race section, running section
 
 **Jumping Zone**:
-The area of an Olympics day where the jumping events (J1 to J12: Speed Bounce, Long Jump, High Jump) take place. A phone works one zone at a time: Join asks which, and a lead can switch it from the job sheet. Every event belongs to a zone and has a measure: a time (running), a count of jumps, a distance in cm or a cleared height in cm.
+The area of an Olympics day where the jumping events (J1 to J12: Speed Bounce, Long Jump, High Jump) take place. A phone works one zone at a time: Join asks which, and a lead can switch it from the job sheet. Every event belongs to a zone and has a measure: a time (running), a count of jumps, a distance in cm or a cleared height in cm. A jumping event has no heats or final: its Results screen ranks the children by their best (the highest wins), a lead settles any tie that touches 1st, 2nd or 3rd by putting the tied children in order with a comment, then confirms the medals and marks them Added, as for a timed running event.
 _Avoid_: Jump section, field events
 
 **Recorder**:

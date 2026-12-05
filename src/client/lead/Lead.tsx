@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { api,keepSeen,lastSeen,StaleRequest } from '../api.js';
 import type { DayRead } from '../../shared/day.js';
 import type { ResultsTarget } from '../../shared/lead-results.js';
-import { ErrorCallout } from '../races/parts.js';
+import { ErrorCallout,ZoneContext } from '../races/parts.js';
 import { LeadHeader } from './LeadHeader.js';
 import { UpdatedAt } from '../races/UpdatedAt.js';
 import { addressOf,type View } from '../shell/addresses.js';
 import { Results } from './Results.js';
+import { JumpResults } from './JumpResults.js';
 import { ChangePassword,Day,DayExport,NewDay,ThisDay } from './Day.js';
 import { Events } from './Events.js';
 import { SignedInToday } from './SignedInToday.js';
@@ -33,6 +34,7 @@ export default function Lead({view,target,onOpen,onBack,onChanged}:{view:LeadVie
   const [phones,setPhones] = useState<number|null>(()=>lastSeen<number>('day/phones')?.value??null);
   const [error,setError] = useState<unknown>(null);
   const [updated,setUpdated] = useState(()=>lastSeen('day')?.at??'');
+  const zone=useContext(ZoneContext);
   const kind=view.kind,section=kind in daySetup?daySetup[kind as DayView['kind']]:null;
   async function refresh() {
     try {
@@ -60,5 +62,7 @@ export default function Lead({view,target,onOpen,onBack,onChanged}:{view:LeadVie
         :kind==='this-day'?<ThisDay day={day} onChanged={refresh} onSaved={onChanged}/>:<DayExport day={day} onChanged={refresh}/>)}</main>
     <footer className="rz-footer"><UpdatedAt time={updated} onRefresh={()=>void refresh()}/></footer></>}/>;
   if(kind==='events' || kind==='rename-event' || kind==='new-event') return <Events view={view} day={day} updated={updated} error={error} onRefresh={refresh} onOpen={onOpen} onBack={()=>onBack()} onSaved={async()=>{onChanged();await refresh();}}/>;
+  // The jumping zone has its own results: no heats, final or races to open.
+  if(zone==='jumping' && (view.kind==='results' || view.kind==='event')) return <JumpResults key={addressOf(view)} code={view.kind==='event'?view.code:undefined} onOpen={onOpen}/>;
   return <Results key={`${view.kind==='event'?`event:${view.code}`:addressOf(view)}:${target?.id??''}`} tab={view.kind==='event'?view.tab:undefined} code={'code' in view?view.code:undefined} raceId={view.kind==='race-page'?view.raceId:undefined} runner={view.kind==='runner'?view:undefined} target={target} onOpen={onOpen} onBack={()=>onBack()} onChanged={onChanged}/>;
 }

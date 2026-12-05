@@ -15,7 +15,7 @@ async function triesEvent(db:Database,dayId:string,code:string,lock=false):Promi
   return event;
 }
 interface TryRow { wristband:number; try_no:TryNumber; value:number|null; warnings:JumpWarning[]; by_name:string; at:Date }
-const entriesOf=(rows:readonly TryRow[]):JumpEntry[]=>{
+export const entriesOf=(rows:readonly TryRow[]):JumpEntry[]=>{
   const entries=new Map<number,JumpEntry>();
   for(const row of rows) {
     const entry=entries.get(row.wristband)??{wristband:row.wristband,tries:[]};
@@ -24,7 +24,7 @@ const entriesOf=(rows:readonly TryRow[]):JumpEntry[]=>{
   }
   return [...entries.values()];
 };
-const readTries=async(db:Database,eventId:string)=>(await db.query('SELECT wristband,try_no,value,warnings,by_name,at FROM jump_tries WHERE event_id=$1 ORDER BY wristband,try_no',[eventId])).rows as TryRow[];
+export const readTries=async(db:Database,eventId:string)=>(await db.query('SELECT wristband,try_no,value,warnings,by_name,at FROM jump_tries WHERE event_id=$1 ORDER BY wristband,try_no',[eventId])).rows as TryRow[];
 /** One jumping event with every child's tries, at the day's revision. */
 export async function readJumping(db:Database,dayId:string,code:string):Promise<JumpingRead> {
   const event=await triesEvent(db,dayId,code);

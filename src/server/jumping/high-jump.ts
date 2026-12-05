@@ -13,7 +13,7 @@ async function eventOf(db:Db,dayId:string,code:unknown) {
   if(!event) throw new Refusal(404,'High Jump event not found');
   return event as {id:string}&HighJumpRead['event'];
 }
-async function read(db:Db,event:Awaited<ReturnType<typeof eventOf>>):Promise<HighJumpRead> {
+export async function readHighJump(db:Db,event:{id:string}&HighJumpRead['event']):Promise<HighJumpRead> {
   const bar=(await db.query('SELECT height FROM high_jump_bars WHERE event_id=$1',[event.id])).rows[0]?.height??null;
   const attempts=(await db.query('SELECT wristband,height,cleared FROM high_jump_tries WHERE event_id=$1 ORDER BY sequence',[event.id])).rows as Attempt[];
   return {event:{code:event.code,name:event.name,section:event.section},bar,attempts};
@@ -27,13 +27,13 @@ const wristbandOf=(value:unknown)=>{
 function write(pool:pg.Pool,action:ReturnType<typeof actions>,path:string,change:(client:pg.PoolClient,event:Awaited<ReturnType<typeof eventOf>>,phone:Phone,input:Record<string,unknown>,now:HighJumpRead)=>Promise<void>) {
   action('POST',`/api/jumping/:code/high-jump/${path}`,'Volunteer',(request,_reply,phone)=>raceChange(pool,phone,async client=>{
     const event=await eventOf(client,phone.dayId,(request.params as {code:string}).code);
-    await change(client,event,phone,body(request),await read(client,event));
-    return read(client,event);
+    await change(client,event,phone,body(request),await readHighJump(client,event));
+    return readHighJump(client,event);
   }));
 }
 export function highJumpRoutes(app:FastifyInstance,pool:pg.Pool) {
   const action=actions(app,pool);
-  action('GET','/api/jumping/:code/high-jump','Volunteer',async(request,_reply,phone)=>read(pool,await eventOf(pool,phone.dayId,(request.params as {code:string}).code)));
+  action('GET','/api/jumping/:code/high-jump','Volunteer',async(request,_reply,phone)=>readHighJump(pool,await eventOf(pool,phone.dayId,(request.params as {code:string}).code)));
   // The bar only goes up (the rulebook raises it after each clear): the first height, then a raise once everyone still in has cleared.
   write(pool,action,'bar',async(client,event,_phone,input,now)=>{
     const refusal=barRefusal(input.height);

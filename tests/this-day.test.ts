@@ -67,7 +67,7 @@ test('the export is named after the day and its fifth tab, Day details, says whi
   const at=String(response.headers['x-exported-at']);
   expect(response.headers['content-disposition']).toBe(`attachment; filename="msf-running-south-day-1-${at.slice(0,10)}.xlsx"`);
   const sheets=await readExcelFile(response.rawPayload);
-  expect(sheets.map(sheet=>sheet.sheet)).toEqual(['Input - Running','Finals','All results','Audit notes','Day details']);
+  expect(sheets.map(sheet=>sheet.sheet)).toEqual(['Input - Running','Finals','All results','Audit notes','Day details','Input - Jumping']);
   expect(sheets[4].data).toEqual([['Year','Region','Day','Downloaded at','Downloaded by'],[year,'South','Day 1',at,'Yusuf Ali']]);
 });
 test('Start a new day copies nothing across from This day',async()=>{

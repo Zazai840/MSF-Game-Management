@@ -14,7 +14,7 @@ const call=(token:string,url:string,body?:unknown)=>app.inject({method:body===un
 afterEach(async()=>{await app?.close();});
 /** Team N of R22 (Girl Cubs) is 2N01-2N04. */
 const legs=(number:number)=>[1,2,3,4].map(leg=>2000+number*100+leg);
-test('the export of a final day shows each add, replace and call-up in Finals, Note and Audit notes, with no new sheet or column',async()=>{
+test('the export of a final day shows each add, replace and call-up in Finals, Note and Audit notes, with no new sheet or column but the Input - Jumping sheet',async()=>{
   app=await createApp({databaseUrl:process.env.TEST_DATABASE_URL!,ownerPassword:'final-export-owner',resetTestDay:true});
   const people=await signInOwner(app,'final-export-owner','Aisha'),owner=people.owner.token as string,sam=(await people.volunteer('Sam')).token as string,priya=(await people.volunteer('Priya')).token as string;
   const races=raceSetup(app),relays=relayFlowSetup(app),post=relays.post;
@@ -38,14 +38,16 @@ test('the export of a final day shows each add, replace and call-up in Finals, N
   await post(priya,`/api/relays/${final.group.event.id}/teams/${team(2).id}`,{raceId:final.race.id,version:team(2).version,legs:[2201,2202,2198,2204],keptWarnings:[2201,2202,2198,2204],reason:{reason:'Did not want to run',text:null}});
 
   const sheets=await readExcelFile((await call(owner,'/api/day/export',{})).rawPayload);
-  // Nothing new but the Added column (spec: plan piece 5): the five sheets and the header rows the export had before.
-  expect(sheets.map(sheet=>sheet.sheet)).toEqual(['Input - Running','Finals','All results','Audit notes','Day details']);
+  // Nothing new for finals but the Added column (spec: plan piece 5): the five sheets and the header rows the export had before, then the jumping sheet.
+  expect(sheets.map(sheet=>sheet.sheet)).toEqual(['Input - Running','Finals','All results','Audit notes','Day details','Input - Jumping']);
   expect(sheets.map(sheet=>sheet.data[0])).toEqual([
     ['Event code',null,null,null,null,null,null,null,null,'1st',null,null,'2nd',null,null,'3rd',...Array(19).fill(null),'Added'],
     ['Event code','Event','Section','Final','Seed','Wristband number','Team','Leg','Final position','Attendance / role','Source heat','Heat rank','Original heat wristband','Replaces'],
     ['Event code','Event','Section','Race','Wristband number','Team','Leg','Time','Place in race','Event position','Status','Warning','Note'],
     ['Event code','Time','Who','Action','Comment'],
     ['Year','Region','Day','Downloaded at','Downloaded by'],
+    // The Input - Jumping sheet has Input - Running's columns.
+    ['Event code',null,null,null,null,null,null,null,null,'1st',null,null,'2nd',null,null,'3rd',...Array(19).fill(null),'Added'],
   ]);
   // Finals, whole rows from Seed on: a replaced finalist is "Absent; Qualifier", the new runner and the added team "Added",
   // the call-up "Call-up", the runner who replaces a finalist names them in "Replaces" as a call-up does, and a replaced leg keeps its team a Qualifier with the heat's wristband in "Original heat wristband".
