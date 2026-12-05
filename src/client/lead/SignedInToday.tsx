@@ -1,7 +1,7 @@
 import { useEffect,useState } from 'react';
 import { canMakeRole, type PhonesRead,type SignedInRow } from '../../shared/phones.js';
 import type { Level } from '../../shared/domain.js';
-import { roleLabels } from '../../shared/race-flow.js';
+import { jobLabels } from '../../shared/race-flow.js';
 import { api,StaleRequest } from '../api.js';
 import { clock,clockWithSeconds } from '../../shared/clock.js';
 import { toastLine,type ToastSave } from '../../shared/toast-lines.js';
@@ -50,7 +50,7 @@ export function SignedInToday({onSaved}:{onSaved:()=>void}) {
       {!data && readError===null && <Opening/>}
       {!!data?.phones.length && <ul className="rz-list">{data.phones.map(phone=>{
         const main=<span className="rz-listrow__main"><span className="rz-listrow__label">{phone.name}{phone.id===data.selfId?' (you)':''}</span>
-          <span className="rz-listrow__meta">{phone.level}{phone.owner?' · Owner':''}{phone.role?` · ${roleLabels[phone.role]}`:''}</span></span>;
+          <span className="rz-listrow__meta">{phone.level}{phone.owner?' · Owner':''}{phone.role?` · ${jobLabels[phone.role]}`:''}</span></span>;
         return <li key={phone.id}>{phone.id===data.selfId?<div className="rz-listrow">{main}</div>
           :<button type="button" className="rz-listrow" disabled={busy} onClick={()=>setOpenId(phone.id)}>{main}<Icon name="chevron-right" className="rz-icon--bold"/></button>}</li>;
       })}</ul>}

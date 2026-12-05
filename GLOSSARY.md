@@ -22,6 +22,14 @@ _Avoid_: Uploaded, imported, sent
 The area of an Olympics day where all running events take place.
 _Avoid_: Race section, running section
 
+**Jumping Zone**:
+The area of an Olympics day where the jumping events (J1 to J12: Speed Bounce, Long Jump, High Jump) take place. A phone works one zone at a time: Join asks which, and a lead can switch it from the job sheet. Every event belongs to a zone and has a measure: a time (running), a count of jumps, a distance in cm or a cleared height in cm.
+_Avoid_: Jump section, field events
+
+**Recorder**:
+The Jumping Zone's one volunteer job: typing each child's tries. Running's volunteer jobs are the Start line, the Finish line and the Timer.
+_Avoid_: Scorer, judge, marker
+
 **Section**:
 The competition category a child competes in: Boy Beavers, Girl Beavers, Boy Cubs, Girl Cubs, Boy Scouts or Girl Scouts.
 _Avoid_: Age group, category, division

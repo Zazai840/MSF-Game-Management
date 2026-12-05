@@ -41,7 +41,8 @@ It replaces paper score sheets and stopwatch notes on the field. Its fixed outpu
 - Leads alone change a saved race, make finals, disqualify and confirm medals; every lead change leaves an audit note.
 - The day export must keep the scoring team's layout exactly.
 - Must stay fast on cheap phones over weak field signal (a JS budget runs in the build).
-- **Open decision:** the product's horizon after the 2026 days. It may stay the Running Zone app reused each year, or grow to other zones (Jumping, Throwing, Challenge). Not decided.
+- **Decided:** the app grows to other zones, as zones inside this one app, Jumping first. Events carry a zone; Throwing and Challenge are not planned yet.
+- **Open decision:** the product's horizon after the 2026 days beyond Jumping: Throwing and Challenge.
 
 ## Brand Commitments
 
