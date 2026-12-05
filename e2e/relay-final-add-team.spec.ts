@@ -1,4 +1,4 @@
-import {expect,flowPost,live,lookProblems,ownCode,ownName,ownRelay,ownWristbands,press,runHeat,test,writeTeam,type Page} from './fixtures.js';
+import {deleteCurrentRace,expect,flowPost,live,lookProblems,ownCode,ownName,ownRelay,ownWristbands,press,runHeat,test,writeTeam,type Page} from './fixtures.js';
 /** A team's card on the final's start line, by its name ("Team 1"). */
 const card=(page:Page,team:number)=>page.getByRole('region',{name:`Team ${team}`,exact:true});
 const prompt=(page:Page)=>page.getByRole('heading',{level:2});
@@ -14,6 +14,8 @@ test('"+ Team" at a relay final: one child\'s number finds the team, shown befor
   for(let number=1;number<=7;number++) await writeTeam(request,sam.token,code,legs(number),{keptWarnings:legs(number)});
   await runHeat(request,sam.token,code,7);
   await writeTeam(request,sam.token,code,legs(8),{keptWarnings:legs(8)});
+  // Typing Team 8 opened Heat 2 and left it empty, which holds + Final: a lead deletes it, and Team 8 stays in no race.
+  await deleteCurrentRace(request,code);
   const final=await flowPost(request,lead.token,'/api/races',{eventCode:code,kind:'final'}),finalId=final.race.id;
   const page=sam.page,plus=page.getByRole('button',{name:'+ Team',exact:true});
   await page.goto(`/races/${finalId}`);
