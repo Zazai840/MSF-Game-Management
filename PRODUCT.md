@@ -10,7 +10,7 @@ A phone-first web app, installable to the home screen (`public/manifest.webmanif
 
 ## Users
 
-- **Volunteers** at the Running Zone of an MSF Olympics day. Each phone does one job at a time: **Start line** (checks runners in by wristband number), **Finish line** (records the finishing order) or **Timer** (types each place's time from the photo finish or stopwatch). Most have never used the app before the day and get no training.
+- **Volunteers** at the Running Zone or the Jumping Zone of an MSF Olympics day (a phone joins one zone). In the Jumping Zone the one job is **Recorder** (types each try as a child jumps). In Running each phone does one job at a time: **Start line** (checks runners in by wristband number), **Finish line** (records the finishing order) or **Timer** (types each place's time from the photo finish or stopwatch). Most have never used the app before the day and get no training.
 - **Zone leads** settle problems (ties, wrong times, absent finalists, disqualifications), make finals, confirm medals and download the day export.
 - **The owner** starts the day, holds the owner password and hands out the Olympics password and lead code.
 - **The scoring team** never uses the app directly. They receive the day export and turn it into finalists and medals.
@@ -41,7 +41,8 @@ It replaces paper score sheets and stopwatch notes on the field. Its fixed outpu
 - Leads alone change a saved race, make finals, disqualify and confirm medals; every lead change leaves an audit note.
 - The day export must keep the scoring team's layout exactly.
 - Must stay fast on cheap phones over weak field signal (a JS budget runs in the build).
-- **Open decision:** the product's horizon after the 2026 days. It may stay the Running Zone app reused each year, or grow to other zones (Jumping, Throwing, Challenge). Not decided.
+- **Decided:** the app grows to other zones, as zones inside this one app, Jumping first. Events carry a zone; Throwing and Challenge are not planned yet.
+- **Open decision:** the product's horizon after the 2026 days beyond Jumping: Throwing and Challenge.
 
 ## Brand Commitments
 

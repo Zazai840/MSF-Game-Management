@@ -5,7 +5,7 @@ import { actions, newDay, Refusal } from '../access/permissions.js';
 import { resultsSnapshot } from '../results/read.js';
 import { readEvents } from './events.js';
 import { changeDay, eventName, eventDetails, eventFormat, thisDayChange } from './mutations.js';
-import { formats,type FormatLock,type SetupEvent } from '../../shared/day.js';
+import { formats,zones,type FormatLock,type SetupEvent } from '../../shared/day.js';
 import { medalsDecided,type EventPhase } from '../../shared/event-phase.js';
 /** The day's events with what the format switch needs: the live final or decided medals that lock it, and the races run. */
 async function setupEvents(client:pg.PoolClient,dayId:string):Promise<SetupEvent[]> {
@@ -26,7 +26,10 @@ async function applyFormat(client:pg.PoolClient,eventId:string,format:'heats'|'t
 const formatLock=(phase:EventPhase,final:boolean):FormatLock=>medalsDecided(phase)?'medals':final || phase==='final'?'final':null;
 export function dayRoutes(app: FastifyInstance, pool: pg.Pool) {
   const action = actions(app,pool);
-  action('GET','/api/events','Volunteer',async(_request,_reply,phone)=>({events:await readEvents(pool,true,phone.dayId)}));
+  action('GET','/api/events','Volunteer',async(request,_reply,phone)=>{
+    const zone=zones.find(zone=>zone===(request.query as {zone?:string}).zone)??'running';
+    return {events:await readEvents(pool,true,phone.dayId,zone)};
+  });
   action('GET', '/api/day', 'Lead', (_request,_reply,phone) => resultsSnapshot(pool,phone.dayId,async client=>{
     const day = (await client.query('SELECT lead_code,revision,exported_at,exported_revision,year,region,day_number,(SELECT password FROM olympics_settings) AS olympics_password FROM olympics_days WHERE id=$1',[phone.dayId])).rows[0];
     if(!day) throw newDay();
@@ -58,7 +61,7 @@ export function dayRoutes(app: FastifyInstance, pool: pg.Pool) {
     const {code}=request.params as {code:string};
     return changeDay(pool,phone,async(client,dayId)=>{
       const event=(await client.query(`SELECT e.id,e.format,e.phase,EXISTS(SELECT 1 FROM races r WHERE r.event_id=e.id AND r.kind='final' AND NOT r.deleted) AS final
-        FROM events e WHERE e.day_id=$1 AND e.code=$2 FOR UPDATE`,[dayId,code])).rows[0];
+        FROM events e WHERE e.day_id=$1 AND e.code=$2 AND e.zone='running' FOR UPDATE`,[dayId,code])).rows[0];
       if(!event) throw new Refusal(404,'Event not found');
       if(event.format===format) throw new Refusal(409,`${code} is already ${formats[format]}`);
       const lock=formatLock(event.phase,event.final);
@@ -72,7 +75,7 @@ export function dayRoutes(app: FastifyInstance, pool: pg.Pool) {
     const format=eventFormat((request.body as {format?:unknown}|null)?.format);
     return changeDay(pool,phone,async(client,dayId)=>{
       const events=(await client.query(`SELECT e.id,e.format,e.phase,EXISTS(SELECT 1 FROM races r WHERE r.event_id=e.id AND r.kind='final' AND NOT r.deleted) AS final
-        FROM events e WHERE e.day_id=$1 ORDER BY e.programme_order FOR UPDATE`,[dayId])).rows;
+        FROM events e WHERE e.day_id=$1 AND e.zone='running' ORDER BY e.programme_order FOR UPDATE`,[dayId])).rows;
       for(const event of events) if(event.format!==format && !formatLock(event.phase,event.final)) await applyFormat(client,event.id,format);
     });
   });

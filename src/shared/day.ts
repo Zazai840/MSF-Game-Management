@@ -5,11 +5,22 @@ export const sections = ['Boy Beavers','Girl Beavers','Boy Cubs','Girl Cubs','Bo
 export const eventTypes = ['races','hurdles','relays'] as const;
 export type EventType = typeof eventTypes[number];
 export const eventTypeNames: Record<EventType,string> = {races:'Races',hurdles:'Hurdles',relays:'Relays'};
+/** The zone an event belongs to, stored with it; a phone works one zone at a time (a lead can switch). */
+export const zones=['running','jumping'] as const;
+export type Zone=typeof zones[number];
+export const zoneNames:Record<Zone,string>={running:'Running',jumping:'Jumping'};
+/** What an event's result measures: a time on a clock (running), a count of jumps, a distance in cm, or a cleared height in cm. */
+export const measures=['time','count','cm','height'] as const;
+export type Measure=typeof measures[number];
+/** The line under a jumping event's name on Home: what its result is and which try counts. */
+export const measureLines:Record<Measure,string>={time:'Fastest time wins',count:'Number of jumps · best of 2 tries counts',cm:'Distance in cm · longest of 2 tries counts',height:'Highest cleared height in cm'};
 /**
  * `type` is stored; `relay` (run by relay teams) is `type === 'relays'`, worked out when the event is read so relay
  * code keeps reading it. Only a new day's seeded relays are relays: the add-event route never makes one.
  */
 export interface DayEvent extends Event { id: string; enabled: boolean; type: EventType; relay: boolean }
+/** An event with its zone and what it measures: the jumping Home lists these. */
+export interface ZoneEvent extends DayEvent { zone: Zone; measure: Measure }
 /** This day labels the Olympics day for the scoring team: Year (2026 to next year), Region and Day number (1-5). */
 export const regions = ['North','South','National'] as const;
 export type Region = typeof regions[number];

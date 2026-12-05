@@ -22,6 +22,14 @@ _Avoid_: Uploaded, imported, sent
 The area of an Olympics day where all running events take place.
 _Avoid_: Race section, running section
 
+**Jumping Zone**:
+The area of an Olympics day where the jumping events (J1 to J12: Speed Bounce, Long Jump, High Jump) take place. A phone works one zone at a time: Join asks which, and a lead can switch it from the job sheet. Every event belongs to a zone and has a measure: a time (running), a count of jumps, a distance in cm or a cleared height in cm.
+_Avoid_: Jump section, field events
+
+**Recorder**:
+The Jumping Zone's one volunteer job: typing each child's tries. Running's volunteer jobs are the Start line, the Finish line and the Timer.
+_Avoid_: Scorer, judge, marker
+
 **Section**:
 The competition category a child competes in: Boy Beavers, Girl Beavers, Boy Cubs, Girl Cubs, Boy Scouts or Girl Scouts.
 _Avoid_: Age group, category, division
@@ -191,11 +199,11 @@ The number on a child's wristband, which identifies them for the whole of one Ol
 _Avoid_: Competitor number, attendee number, bib number
 
 **Volunteer**:
-A person helping run races in the Running Zone, often an Explorer aged 16 to 18.
+A person helping in the Running Zone (running races) or the Jumping Zone (recording jumps), often an Explorer aged 16 to 18.
 _Avoid_: Official, marshal, operator
 
 **Zone lead**:
-The volunteer in charge of the Running Zone on the day, who settles disputes and exceptions. More than one person can act as zone lead. Every zone lead is a lead.
+The volunteer in charge of a zone on the day, who settles disputes and exceptions. One lead code leads both zones, and a lead switches zone in the job sheet. More than one person can act as zone lead. Every zone lead is a lead.
 _Avoid_: Admin, race manager, supervisor
 
 **Lead**:
@@ -278,11 +286,11 @@ One part of a race as the race flow works it: Runners (check-in), Finishing orde
 _Avoid_: Job, stage (an event's), Positions
 
 **Role**:
-The step a person does on every race, chosen on their phone for the day: Start line (Runners), Finish line (Finishing order), Timer (Times), or Zone lead, who sees every step. Chosen on Join (or, when signing in by a name under Welcome back, on the job cards that follow) and switched from the job band (the full-width band below the top bar on Races and the Race screen, "Your role is FINISH LINE", one colour per role); Zone lead needs the lead code once per day. The screens call it a job on purpose ("What's your job today?", Switch job). The phone reports it to the server on Join and on every switch, so Signed in today shows a lead each person's role; it is the last one reported, cleared on Log out and on a new Olympics day, and it limits nothing (ADR 0007).
+The step a person does on every race, chosen on their phone for the day: Start line (Runners), Finish line (Finishing order), Timer (Times), or Zone lead, who sees every step. In the Jumping Zone the one volunteer job is Recorder (the app keeps it apart from a Role: it has no race step). Chosen on Join (or, when signing in by a name under Welcome back, on the job cards that follow) and switched from the job band (the full-width band below the top bar on Races and the Race screen, "Your role is FINISH LINE", one colour per role); Zone lead needs the lead code once per day. The screens call it a job on purpose ("What's your job today?", Switch job). The phone reports it to the server on Join and on every switch, so Signed in today shows a lead each person's role; it is the last one reported, cleared on Log out and on a new Olympics day, and it limits nothing (ADR 0007).
 _Avoid_: station, position
 
 **Job band**:
-The full-width band below the top bar on Races and the Race screen that names the person's role, "Your role is FINISH LINE", in one colour per role. Tapping it changes the role. It replaced the role chip at the top right.
+The full-width band below the top bar on Races and the Race screen that names the person's role, "Your role is FINISH LINE", in one colour per role. Tapping it changes the role, except a Jumping Zone volunteer's band, which only names Recorder, their one job. It replaced the role chip at the top right.
 _Avoid_: Role chip, job chip
 
 **Needs band**:

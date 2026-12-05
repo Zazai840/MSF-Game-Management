@@ -1,8 +1,9 @@
-import { useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode } from 'react';
-import { chipLabel,chipName,chipState,finalConfirm,finishedCount,raceNeedsFor,roleLabels,roleSteps,stepLabels,stepPeople,stepsOf,type RaceGroup,type RaceSummary,type Role,type Step,type StepStatus } from '../../shared/race-flow.js';
+import { createContext,useContext,useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode } from 'react';
+import { chipLabel,chipName,chipState,finalConfirm,finishedCount,raceNeedsFor,jobLabels,roleSteps,stepLabels,stepPeople,stepsOf,type RaceGroup,type RaceSummary,type Job,type Role,type Step,type StepStatus } from '../../shared/race-flow.js';
 import type { ResultsTarget } from '../../shared/lead-results.js';
 import { initials,reportLink,useTestBuild } from '../shell/app-bar.js';
 import { entryCount } from '../../shared/teams.js';
+import { zoneNames,type Zone } from '../../shared/day.js';
 import { failureLine } from '../../shared/request-failure.js';
 import { useSheetEntry } from '../shell/addresses.js';
 import { useSheetFocus } from './sheet-focus.js';
@@ -27,6 +28,7 @@ const paths={
   'chevron-right':<path d="M9 6l6 6-6 6"/>,
   'chevron-down':<path d="M6 9l6 6 6-6"/>,
   swap:<><path d="M4 8h15l-3.5-3.5"/><path d="M20 16H5l3.5 3.5"/></>,
+  jump:<><path d="M3 19c3-10 6-14 9-14s6 4 9 14"/><path d="M3 19h18"/></>,
   lock:<><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></>
 };
 export type IconName=keyof typeof paths;
@@ -40,21 +42,26 @@ export function Pattern() {
     <rect x="12" y="12" width="20" height="20"/><rect x="12" y="12" width="20" height="20" transform="rotate(45 22 22)"/><path d="M0 22H8M36 22H44M22 0V8M22 36V44"/>
   </g></pattern></defs><rect width="100%" height="100%" fill={`url(#${id})`}/></svg>;
 }
-export const roleIcons:Record<Role,IconName>={start:'flag',finish:'list',timer:'stopwatch',lead:'dashboard'};
+export const roleIcons:Record<Job,IconName>={start:'flag',finish:'list',timer:'stopwatch',recorder:'pencil',lead:'dashboard'};
+export const zoneIcons:Record<Zone,IconName>={running:'stopwatch',jumping:'jump'};
 /** What each job does, on Join and in the role sheet. */
-export const roleDescriptions:Record<Role,string>={start:'Type wristband numbers before the start',finish:'Tap runners as they cross the line',timer:'Type times from the stopwatch',lead:'See and fix every step. Needs the lead code.'};
+export const roleDescriptions:Record<Job,string>={start:'Type wristband numbers before the start',finish:'Tap runners as they cross the line',timer:'Type times from the stopwatch',recorder:'Type each try as a child jumps',lead:'See and fix every step. Needs the lead code.'};
+/** The zone this phone works. The screen root, the app bar's name and the lead's bar follow it; Running is the default. */
+export const ZoneContext=createContext<Zone>('running');
 /** The screen root: the design system's tokens apply only inside it. A test build shows its commit and Report a bug over every screen. */
 export function Screen({screen,wide=false,narrow=false,children}:{screen:string;wide?:boolean;narrow?:boolean;children:ReactNode}) {
-  const testBuild=useTestBuild();
-  return <div className={`rz-screen rz-zone-running rz-app${wide?' rz-app--wide':''}${narrow?' rz-app--narrow':''}`}>
+  const testBuild=useTestBuild(),zone=useContext(ZoneContext);
+  return <div className={`rz-screen rz-zone-${zone} rz-app${wide?' rz-app--wide':''}${narrow?' rz-app--narrow':''}`}>
     {testBuild && <div className="rz-testbuild"><span>Test build · {testBuild.commit.slice(0,7)}</span><a href={reportLink(testBuild,screen)} target="_blank" rel="noreferrer">Report a bug</a></div>}
     {children}
   </div>;
 }
-/** The job band, full width below the top bar on Races and on a race: "Your role is FINISH LINE" on the job's colour. It opens Switch job. */
-export function JobBand({role,onOpen}:{role:Role;onOpen:()=>void}) {
-  return <button type="button" className={`rz-jobband rz-jobband--${role}`} aria-label={`Your role is ${roleLabels[role]}. Change job`} onClick={onOpen}>
-    <Icon name={roleIcons[role]}/><span>Your role is <strong>{roleLabels[role]}</strong></span><Icon name="chevron-down" className="rz-icon--chevron"/>
+/** The job band, full width below the top bar on Races and on a race: "Your role is FINISH LINE" on the job's colour. It opens Switch job, except a Jumping volunteer's, which has one job and is only a label. */
+export function JobBand({role,onOpen}:{role:Job;onOpen?:()=>void}) {
+  const words=<><Icon name={roleIcons[role]}/><span>Your role is <strong>{jobLabels[role]}</strong></span></>;
+  if(!onOpen) return <div className={`rz-jobband rz-jobband--${role}`}>{words}</div>;
+  return <button type="button" className={`rz-jobband rz-jobband--${role}`} aria-label={`Your role is ${jobLabels[role]}. Change job`} onClick={onOpen}>
+    {words}<Icon name="chevron-down" className="rz-icon--chevron"/>
   </button>;
 }
 /**
@@ -70,15 +77,16 @@ export function NeedsBand({race,role,ask=false}:{race:Parameters<typeof raceNeed
 export function Avatar({name,onOpen,label}:{name:string;onOpen:(anchor:HTMLElement)=>void;label:string}) {
   return <button type="button" className="rz-avatar" aria-label={label} onClick={event=>onOpen(event.currentTarget)}>{initials(name)}</button>;
 }
-/** Home's app bar: MSF Olympics, Running Zone, then the avatar. */
+/** Home's app bar: MSF Olympics, the zone's name (Running Zone), then the avatar. */
 export function HomeBar({children}:{children:ReactNode}) {
+  const zone=useContext(ZoneContext);
   return <header className="rz-appbar rz-appbar--compact rz-appbar--home"><Pattern/>
-    <div className="rz-appbar__brand"><span className="rz-appbar__eyebrow" style={{fontSize:12}}>MSF Olympics</span><span className="rz-appbar__name">Running <span>Zone</span></span></div>
+    <div className="rz-appbar__brand"><span className="rz-appbar__eyebrow" style={{fontSize:12}}>MSF Olympics</span><span className="rz-appbar__name">{zoneNames[zone]} <span>Zone</span></span></div>
     <div className="rz-appbar__end">{children}</div>
   </header>;
 }
 /** An event's code, shown only in the Zone lead role (volunteers find their race by name), and never while it is on its way. */
-export const CodeTag=({code,role}:{code:string;role:Role})=>role==='lead' && code?<span className="rz-code-tag">{code}</span>:null;
+export const CodeTag=({code,role}:{code:string;role:Job})=>role==='lead' && code?<span className="rz-code-tag">{code}</span>:null;
 /** A race's app bar: back to Races, the event group (with its code in the Zone lead role), then (for a lead) race actions and the avatar. */
 export function RaceBar({title,code,role,onBack,children}:{title:string;code:string;role:Role;onBack:()=>void;children:ReactNode}) {
   return <header className="rz-appbar rz-appbar--compact rz-appbar--race"><Pattern/>

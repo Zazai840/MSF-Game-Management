@@ -41,7 +41,9 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     ALTER TABLE sign_ins DROP CONSTRAINT IF EXISTS sign_ins_level_check;
     ALTER TABLE sign_ins ADD CONSTRAINT sign_ins_level_check CHECK (level IN ('Volunteer','Lead'));
     -- The role the phone last reported (ADR 0007): information for leads, never a hold. Null until it reports one.
-    ALTER TABLE sign_ins ADD COLUMN IF NOT EXISTS reported_role text CHECK (reported_role IN ('start','finish','timer','lead'));
+    ALTER TABLE sign_ins ADD COLUMN IF NOT EXISTS reported_role text;
+    ALTER TABLE sign_ins DROP CONSTRAINT IF EXISTS sign_ins_reported_role_check;
+    ALTER TABLE sign_ins ADD CONSTRAINT sign_ins_reported_role_check CHECK (reported_role IN ('start','finish','timer','recorder','lead'));
     -- That's me: Join moves a profile to a new phone at once (ADR 0006), written as an approved row with the new secret;
     -- the old phone's session token is kept so its next request is told the profile moved. Older builds also left waiting rows.
     CREATE TABLE IF NOT EXISTS profile_requests (
@@ -84,6 +86,14 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     -- still answering during a deploy; drop it in a later release.
     ALTER TABLE events DROP CONSTRAINT IF EXISTS events_relay_is_type;
     ALTER TABLE events ADD CONSTRAINT events_relay_is_type CHECK (relay = (type='relays'));
+    -- An event's zone and what its result measures (shared/day.ts). Events from before zones are running events timed on a clock;
+    -- an older build still answering during a deploy adds events without them, which reads the same.
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS zone text NOT NULL DEFAULT 'running';
+    ALTER TABLE events DROP CONSTRAINT IF EXISTS events_zone_check;
+    ALTER TABLE events ADD CONSTRAINT events_zone_check CHECK (zone IN ('running','jumping'));
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS measure text NOT NULL DEFAULT 'time';
+    ALTER TABLE events DROP CONSTRAINT IF EXISTS events_measure_check;
+    ALTER TABLE events ADD CONSTRAINT events_measure_check CHECK (measure IN ('time','count','cm','height'));
     CREATE TABLE IF NOT EXISTS races (
       id uuid PRIMARY KEY, day_id uuid NOT NULL REFERENCES olympics_days(id), event_id uuid NOT NULL REFERENCES events(id),
       kind text NOT NULL CHECK (kind IN ('heat','final','race')), number integer NOT NULL,

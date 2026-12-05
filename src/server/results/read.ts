@@ -17,7 +17,7 @@ import type { TieSettlement } from '../../shared/ties.js';
 import { readTieSettlements } from '../rulings/ties.js';
 import { readTeamLists,switchedOn,type TeamListRead } from '../relays/teams.js';
 async function eventsForDay(db:Database,dayId:string):Promise<DayEvent[]> {
-  return (await db.query("SELECT id,code,name,section,format,enabled,type,(type='relays') AS relay FROM events WHERE day_id=$1 ORDER BY programme_order,code",[dayId])).rows;
+  return (await db.query("SELECT id,code,name,section,format,enabled,type,(type='relays') AS relay FROM events WHERE day_id=$1 AND zone='running' ORDER BY programme_order,code",[dayId])).rows;
 }
 const kept=new Map<string,{revision:number;reads:Map<string,Promise<unknown>>}>();
 /**
