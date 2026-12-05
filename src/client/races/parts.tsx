@@ -56,7 +56,7 @@ export function Screen({screen,wide=false,narrow=false,children}:{screen:string;
     {children}
   </div>;
 }
-/** The job band, full width below the top bar on Races and on a race: "Your role is FINISH LINE" on the job's colour. It opens Switch job. */
+/** The job band, full width below the top bar on Races and on a race: "Your role is FINISH LINE" on the job's colour. It opens Switch job, except a Jumping volunteer's, which has one job and is only a label. */
 export function JobBand({role,onOpen}:{role:Job;onOpen?:()=>void}) {
   const words=<><Icon name={roleIcons[role]}/><span>Your role is <strong>{jobLabels[role]}</strong></span></>;
   if(!onOpen) return <div className={`rz-jobband rz-jobband--${role}`}>{words}</div>;

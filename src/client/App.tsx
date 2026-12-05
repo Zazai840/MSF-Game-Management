@@ -200,7 +200,7 @@ function JoinJob({avatar,zone,onChoose,onLead}:{avatar:ReactNode;zone:Zone;onCho
     <main className="rz-main rz-main--form">
       <h1 className="rz-screen-title">What's your job today?</h1>
       <JobChoice role={null} zone={zone} label="What's your job today?" onChoose={onChoose}/>
-      <p className="rz-empty">{switchJobLine(zone)}</p>
+      {switchJobLine(zone) && <p className="rz-empty">{switchJobLine(zone)}</p>}
       <JobCard role="lead" checked={asking} onChoose={()=>setAsking(true)}/>
       {asking && <LeadCode onLead={async()=>{await onLead();onChoose('lead');}}/>}
     </main>

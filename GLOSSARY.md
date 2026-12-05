@@ -290,7 +290,7 @@ The step a person does on every race, chosen on their phone for the day: Start l
 _Avoid_: station, position
 
 **Job band**:
-The full-width band below the top bar on Races and the Race screen that names the person's role, "Your role is FINISH LINE", in one colour per role. Tapping it changes the role. It replaced the role chip at the top right.
+The full-width band below the top bar on Races and the Race screen that names the person's role, "Your role is FINISH LINE", in one colour per role. Tapping it changes the role, except a Jumping Zone volunteer's band, which only names Recorder, their one job. It replaced the role chip at the top right.
 _Avoid_: Role chip, job chip
 
 **Needs band**:

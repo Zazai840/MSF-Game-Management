@@ -15,6 +15,9 @@ test('Join offers Running and Jumping, and a Jumping join lands on the Jumping Z
   const jobs=page.getByRole('radiogroup',{name:"What's your job today?"}).getByRole('radio');
   await expect(jobs).toHaveText([/^Recorder/]);
   await expect(jobs.first()).toHaveAttribute('aria-checked','true');
+  // One job, so nothing to switch: Join does not say "switch job".
+  await expect(page.getByText('Zone lead? Type your lead code as the password.',{exact:true})).toBeVisible();
+  await expect(page.getByText(/switch job/i)).toHaveCount(0);
   expect(await lookProblems(page)).toEqual([]);
   await page.screenshot({path:info.outputPath('join-jumping.png')});
   await join(page,ownName('Jumping recorder'));
