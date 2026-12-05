@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Phone } from '../shared/domain.js';
 import type { ResultsTarget } from '../shared/lead-results.js';
-import { heldRole,holdsRole,jobInZone,type Job,type Step } from '../shared/race-flow.js';
+import { heldRole,holdsRole,jobInZone,switchJobLine,type Job,type Step } from '../shared/race-flow.js';
 import { zoneNames,type Zone } from '../shared/day.js';
 import { api, phoneStorage,StaleRequest,type HomeTab } from './api.js';
 import { SignIn } from './access/SignIn.js';
@@ -149,9 +149,9 @@ export function App() {
     const toResults=(opening:ResultsTarget)=>go(resultsView(opening),{opening});
     const bar=<><HomeBar>{avatar}</HomeBar><JobBand role={job} onOpen={()=>setRoleSheet(true)}/></>;
     if(zone==='jumping' && (view.kind==='races' || view.kind==='race')) return <Screen screen="Jumping" wide>{bar}<JumpingHome lead={job==='lead'}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
-    // Only the jumping zone has the Recorder job, so the race screens below never see it.
-    if(job==='recorder') return <JoinJob avatar={avatar} zone={zone} onChoose={choose} onLead={refresh}/>;
     if(view.kind==='races' || view.kind==='race') {
+      // Only the jumping zone has the Recorder job and it took the branch above, so the race screens never see it. Lead screens take any job.
+      if(job==='recorder') return <JoinJob avatar={avatar} zone={zone} onChoose={choose} onLead={refresh}/>;
       const toRace=(id:string,step?:Step)=>{setGone('');go({kind:'race',id,step});};
       if(view.kind==='race') return <Screen screen="Race"><RaceShell key={view.id} raceId={view.id} step={view.step} role={job} avatar={avatar} onRole={()=>setRoleSheet(true)} onBack={toRaces} onGone={line=>{setGone(line);toRaces();}}
         onRace={toRace} onSaved={saved=>{showToast({message:saved.message,saved});pickTab(saved.tab);toRaces();}} onResults={toResults} onOpen={next=>go(next)} onPage={code=>go({kind:'race-page',code,raceId:view.id},{replace:true})}/>{sheet}</Screen>;
@@ -199,7 +199,7 @@ function JoinJob({avatar,zone,onChoose,onLead}:{avatar:ReactNode;zone:Zone;onCho
     <main className="rz-main rz-main--form">
       <h1 className="rz-screen-title">What's your job today?</h1>
       <JobChoice role={null} zone={zone} label="What's your job today?" onChoose={onChoose}/>
-      <p className="rz-empty">You can switch job on any {zone==='running'?'race':'event'}.</p>
+      <p className="rz-empty">{switchJobLine(zone)}</p>
       <JobCard role="lead" checked={asking} onChoose={()=>setAsking(true)}/>
       {asking && <LeadCode onLead={async()=>{await onLead();onChoose('lead');}}/>}
     </main>

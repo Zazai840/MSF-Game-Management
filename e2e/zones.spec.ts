@@ -67,7 +67,14 @@ test('a lead switches zone from the job sheet: header, band and Home follow at o
   await openLeadsBarTab(page,'Day setup');
   await expect(page.getByRole('heading',{level:1,name:'Day setup'})).toBeVisible();
   await page.goBack();
+  // A lead working as Recorder still reaches the lead's screens, with no job question and no lead code asked again.
   await press(jobBand(page,'Zone lead'));
+  await press(page.getByRole('radiogroup',{name:"What's your job today?"}).getByRole('radio',{name:/^Recorder/}));
+  await expect(jobBand(page,'Recorder')).toBeVisible();
+  await openLeadsBarTab(page,'Day setup');
+  await expect(page.getByRole('heading',{level:1,name:'Day setup'})).toBeVisible();
+  await page.goBack();
+  await press(jobBand(page,'Recorder'));
   await pickZone(page,'Running');
   await expect(header(page)).toContainText('Running Zone');
   await expect(page.getByRole('navigation',{name:'Event type'})).toBeVisible();

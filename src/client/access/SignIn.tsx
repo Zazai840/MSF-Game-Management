@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiFailure, phoneStorage, type HeldProfile } from '../api.js';
 import type { Phone } from '../../shared/domain.js';
-import type { Job } from '../../shared/race-flow.js';
+import { switchJobLine,type Job } from '../../shared/race-flow.js';
 import { zoneNames,type Zone } from '../../shared/day.js';
 import { Callout,HomeBar,Icon,Screen as RzScreen,ZoneContext } from '../races/parts.js';
 import { JobChoice,ZoneChoice } from '../races/RoleSheet.js';
@@ -52,8 +52,7 @@ function Join({onSignedIn}:{onSignedIn:(result:SignedIn)=>void}) {
   return <ZoneContext.Provider value={zone}><RzScreen screen="Join" narrow><HomeBar>{null}</HomeBar>
     <main className="rz-main rz-main--form">
       {phoneStorage.newDayLine() && <p className="rz-note" role="status">A new Olympics day has started. Tap your name to sign in.</p>}
-      <section style={{display:'flex',flexDirection:'column',gap:8}} aria-label="Which zone?">
-        <ZoneChoice compact zone={zone} label="Which zone?" onChoose={next=>{setZone(next);setJob(null);if(refused==='job') join.setError('');}}/></section>
+      <ZoneChoice compact zone={zone} label="Which zone?" onChoose={next=>{setZone(next);setJob(null);if(refused==='job') join.setError('');}}/>
       {pass && profiles.length>0 && <section style={{display:'flex',flexDirection:'column',gap:8}} aria-label="Joined on this phone before">
         <div className="rz-heading-row"><h2 className="rz-section">Welcome back</h2><button type="button" className="rz-btn rz-btn--small" onClick={()=>setEditing(!editing)}>{editing?'Done':'Edit list'}</button></div>
         <ul className="rz-list">{profiles.map(profile=><li key={profile.id}>{editing
@@ -78,7 +77,7 @@ function Join({onSignedIn}:{onSignedIn:(result:SignedIn)=>void}) {
         <fieldset style={{border:0,margin:0,padding:0,display:'flex',flexDirection:'column',gap:10}}><legend className="rz-field__label" style={{marginBottom:6,padding:0}}>What's your job today?</legend>
           <JobChoice role={chosenJob} zone={zone} label="What's your job today?" onChoose={next=>{setJob(next);if(refused==='job') join.setError('');}}/></fieldset>
         {join.error && refused==='job' && <div ref={refusal}><Callout message={join.error}/></div>}
-        <p className="rz-field__hint">{zone==='running'?'You can switch job on any race. ':''}Zone lead? Type your lead code as the password.</p>
+        <p className="rz-field__hint">{switchJobLine(zone)} Zone lead? Type your lead code as the password.</p>
       </form>
     </main>
     <footer className="rz-footer rz-footer--sticky"><button form="join" className="rz-btn rz-btn--display rz-btn--block" disabled={join.busy}>{join.busy?'Joining…':'Join'}</button></footer>

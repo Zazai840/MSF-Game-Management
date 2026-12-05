@@ -10,7 +10,7 @@ A phone-first web app, installable to the home screen (`public/manifest.webmanif
 
 ## Users
 
-- **Volunteers** at the Running Zone of an MSF Olympics day. Each phone does one job at a time: **Start line** (checks runners in by wristband number), **Finish line** (records the finishing order) or **Timer** (types each place's time from the photo finish or stopwatch). Most have never used the app before the day and get no training.
+- **Volunteers** at the Running Zone or the Jumping Zone of an MSF Olympics day (a phone joins one zone). In the Jumping Zone the one job is **Recorder** (types each try as a child jumps). In Running each phone does one job at a time: **Start line** (checks runners in by wristband number), **Finish line** (records the finishing order) or **Timer** (types each place's time from the photo finish or stopwatch). Most have never used the app before the day and get no training.
 - **Zone leads** settle problems (ties, wrong times, absent finalists, disqualifications), make finals, confirm medals and download the day export.
 - **The owner** starts the day, holds the owner password and hands out the Olympics password and lead code.
 - **The scoring team** never uses the app directly. They receive the day export and turn it into finalists and medals.

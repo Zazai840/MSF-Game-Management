@@ -62,16 +62,19 @@ test('events made before zones are running events measured in time, and the upgr
     await signInOwner(app,'zones-owner','Owner');
     await app.close();
     const old=new pg.Client({connectionString:databaseUrl});await old.connect();
-    // The column set an older build left: no zone, no measure, and the older reported-role list.
+    // The column set an older build left: no zone, no measure, and the reported-role list without Recorder.
     await old.query("DELETE FROM events WHERE code LIKE 'J%'");
     await old.query('ALTER TABLE events DROP COLUMN zone, DROP COLUMN measure');
     await old.query('ALTER TABLE sign_ins DROP CONSTRAINT sign_ins_reported_role_check');
+    await old.query("ALTER TABLE sign_ins ADD CONSTRAINT sign_ins_reported_role_check CHECK (reported_role IN ('start','finish','timer','lead'))");
     await old.end();
     for(let pass=0;pass<2;pass++) {app=await createApp({databaseUrl,ownerPassword:'zones-owner'});await app.close();}
     const db=new pg.Client({connectionString:databaseUrl});await db.connect();
     try {
       expect((await db.query("SELECT DISTINCT zone,measure FROM events")).rows).toEqual([{zone:'running',measure:'time'}]);
       await expect(db.query("UPDATE events SET zone='throwing'")).rejects.toThrow(/events_zone_check/);
+      // The older list had no Recorder; the upgrade replaces it under the same name, so a Jumping volunteer's role can be stored.
+      expect((await db.query("SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname='sign_ins_reported_role_check'")).rows[0].def).toContain('recorder');
     } finally {await db.end();}
   } finally {await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);await admin.end();}
 });

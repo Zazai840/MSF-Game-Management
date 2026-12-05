@@ -31,6 +31,10 @@ export const jobLabels:Record<Job,string>={...roleLabels,recorder:'Recorder'};
 export const zoneJobs:Record<Zone,readonly Job[]>={running:['start','finish','timer'],jumping:['recorder']};
 /** Whether a job belongs in a zone: Zone lead everywhere, a volunteer's job only in the zone that has it. */
 export const jobInZone=(job:Job,zone:Zone)=>job==='lead' || zoneJobs[zone].includes(job);
+/** What a job covers in each zone, as the switch-job sentences name it: a race in Running, an event in Jumping. */
+const unitOf:Record<Zone,string>={running:'race',jumping:'event'};
+export const switchJobLine=(zone:Zone)=>`You can switch job on any ${unitOf[zone]}.`;
+export const jobSheetLine=(zone:Zone)=>`This changes what you see on every ${unitOf[zone]}. Switch back any time.`;
 /** The one rule for who holds a role: Zone lead is a lead's only, so a lead made a volunteer no longer holds it. */
 export const holdsRole=(role:Job,lead:boolean)=>role!=='lead' || lead;
 /** A reported role as it counts now: none once the person no longer holds it. */

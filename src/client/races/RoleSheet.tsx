@@ -1,5 +1,5 @@
 import { useId,useState,type FormEvent,type ReactNode } from 'react';
-import { jobLabels,zoneJobs,type Job } from '../../shared/race-flow.js';
+import { jobLabels,jobSheetLine,zoneJobs,type Job } from '../../shared/race-flow.js';
 import { zones,zoneNames,type Zone } from '../../shared/day.js';
 import { api } from '../api.js';
 import { failureLine } from '../../shared/request-failure.js';
@@ -25,7 +25,7 @@ export function ZoneChoice({zone,onChoose,label,compact=false}:{zone:Zone;onChoo
   </div>;
 }
 /** The zone's volunteer jobs, as one radio group (Running has three, Jumping one). */
-export function JobChoice({role,onChoose,label,zone='running'}:{role:Job|null;onChoose:(role:Job)=>void;label:string;zone?:Zone}) {
+export function JobChoice({role,onChoose,label,zone}:{role:Job|null;onChoose:(role:Job)=>void;label:string;zone:Zone}) {
   return <div role="radiogroup" aria-label={label} style={{display:'flex',flexDirection:'column',gap:10}}>
     {zoneJobs[zone].map(job=><JobCard key={job} role={job} checked={role===job} onChoose={()=>onChoose(job)}/>)}
   </div>;
@@ -37,7 +37,7 @@ export function JobChoice({role,onChoose,label,zone='running'}:{role:Job|null;on
 export function RoleSheet({role,zone,lead,onChoose,onZone,onLead,onClose}:{role:Job;zone:Zone;lead:boolean;onChoose:(role:Job)=>void;onZone:(zone:Zone)=>void;onLead:()=>Promise<void>;onClose:()=>void}) {
   const [asking,setAsking]=useState(false);
   return <Sheet title="What's your job today?" onClose={onClose}>
-    <p className="rz-sheet__text">This changes what you see on every {zone==='running'?'race':'event'}. Switch back any time.</p>
+    <p className="rz-sheet__text">{jobSheetLine(zone)}</p>
     <JobChoice role={role} zone={zone} label="What's your job today?" onChoose={onChoose}/>
     <div style={{borderTop:'1.5px solid var(--line)',paddingTop:12}}>
       <JobCard role="lead" checked={role==='lead'} onChoose={()=>lead?onChoose('lead'):setAsking(true)}/>
