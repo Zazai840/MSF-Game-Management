@@ -69,3 +69,7 @@ export const jumpResultsLine=(results:Pick<JumpEventResults,'rows'|'ties'|'compl
 /** What a lead's phone reads for one jumping event, and for the Results list. */
 export interface JumpEventRead { event:ZoneEvent; results:JumpEventResults; auditNotes:AuditNote[] }
 export interface JumpResultsRead { groups:Array<{name:string;events:Array<{event:ZoneEvent;results:JumpEventResults}>}> }
+/** Recording stops once a lead confirms the medals, as on a running event: a late try would move medals the Day export already holds. */
+export const medalsConfirmedLine=(code:string)=>`The medals for ${code} are confirmed. Ask a lead to reopen them before changing a try.`;
+/** A lead's correction to confirmed medals that would leave a tie for a medal place to settle. */
+export const opensTieLine=(code:string)=>`That would open a tie for a medal place in ${code}. Reopen the medals first, then change it.`;

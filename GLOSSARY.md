@@ -31,7 +31,7 @@ The Jumping Zone's one volunteer job: typing each child's tries. Running's volun
 _Avoid_: Scorer, judge, marker
 
 **Bar** (High Jump):
-The height a High Jump event's children are jumping now, in whole cm. The Recorder sets it first, taps Cleared or Failed for each child's try, and raises it once every child still in has cleared it; it never goes down. A child is out after 2 fails in a row (a clear starts the count again), and their best is the highest height they cleared. Each child's tries show on the event's list as chips (115 ✓, 120 ✗ ✗); a Recorder can take back a child's last try while it is at the bar now, and an older one is a lead's to change.
+The height a High Jump event's children are jumping now, in whole cm. The Recorder sets it first, taps Cleared or Failed for each child's try, and raises it once every child still in has cleared it; it never goes down. A child is out after 2 fails in a row (a clear starts the count again), and their best is the highest height they cleared. Each child's tries show on the event's list as chips (115 ✓, 120 ✗ ✗); a Recorder can take back a child's last try while it is at the bar now, and an older one is a lead's to change: a lead's Change on a child flips or takes back any try, with a comment and an audit note, and the server works out who is out again. Once a lead confirms an event's medals, recording stops until they reopen them; a lead's correction that would open a tie for a medal place is refused until then.
 _Avoid_: Level, rung, ladder
 
 **Try**:

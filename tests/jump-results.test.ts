@@ -97,8 +97,8 @@ test('Added: refused before the medals are confirmed, shared once marked, Change
   expect((await added(lead,true)).statusCode).toBe(200);
   expect((await read(other,'J8')).results.added).toMatchObject({state:'added',by:'Aisha'});
   expect((await call(lead,'/api/lead/jumping/results')).json().groups[1].events.find((item:{event:{code:string}})=>item.event.code==='J8').results.section).toBe('Added');
-  // 2002 jumps further at try 2 and takes first place: the medals changed under the mark.
-  expect((await call(recorder,'/api/jumping/J8/tries',{wristband:2002,try:2,value:320})).statusCode).toBe(200);
+  // A lead corrects 2002's try 1 so they take first place: the medals changed under the mark.
+  expect((await call(lead,'/api/jumping/J8/correct',{wristband:2002,tries:[{try:1,value:320}]})).statusCode).toBe(200);
   expect((await read(lead,'J8')).results.added.state).toBe('changed');
   expect((await call(lead,'/api/lead/jumping/events/J8/reopen-medals',{})).statusCode).toBe(400);
   expect((await call(lead,'/api/lead/jumping/events/J8/reopen-medals',{comment:'Try 2 was wrong'})).statusCode).toBe(200);
@@ -146,4 +146,50 @@ test('bounded: for every set of up to 5 children, the podium is withheld exactly
     sets++;if(tied.length) withheld++;
   }
   expect([sets,withheld]).toEqual([1364,expect.any(Number)]);
+});
+
+// Intent: recording stops once a lead confirms the medals, as on a running event (the captain chose "stop recording after confirmation, as running does").
+test('after the medals are confirmed a recorder cannot add a try, and a lead cannot correct one into a tie for a medal place until they reopen',async()=>{
+  const {recorder,lead}=await start();
+  await record(recorder,'J8',2001,300);await record(recorder,'J8',2002,290);
+  expect((await call(lead,'/api/lead/jumping/events/J8/confirm-medals',{})).statusCode).toBe(200);
+  const late=await call(recorder,'/api/jumping/J8/tries',{wristband:2003,try:1,value:250});
+  expect(late.statusCode).toBe(409);expect(late.json().message).toBe('The medals for J8 are confirmed. Ask a lead to reopen them before changing a try.');
+  const tie=await call(lead,'/api/jumping/J8/correct',{wristband:2002,tries:[{try:1,value:300}]});
+  expect(tie.statusCode).toBe(409);expect(tie.json().message).toBe('That would open a tie for a medal place in J8. Reopen the medals first, then change it.');
+  expect((await read(lead,'J8')).results.inputJumping).toEqual({eventCode:'J8',first:2001,second:2002,third:null});
+  expect((await call(lead,'/api/jumping/J8/correct',{wristband:2002,tries:[{try:1,value:295}]})).statusCode).toBe(200);
+  expect((await call(lead,'/api/lead/jumping/events/J8/reopen-medals',{comment:'Late child'})).statusCode).toBe(200);
+  expect((await call(recorder,'/api/jumping/J8/tries',{wristband:2003,try:1,value:250})).statusCode).toBe(200);
+});
+// Intent: a lead can take back or flip any High Jump try, with a comment (the captain chose "a lead can take back or flip any try"), and recording stops once the medals are confirmed.
+test('High Jump: a lead flips or takes back any try with a comment and an audit note; out is worked out again; a try that could not have followed is refused; confirmed medals lock recording',async()=>{
+  const {recorder,lead}=await start();
+  const jump=(token:string,path:string,body?:unknown)=>call(token,`/api/jumping/J12/high-jump/${path}`,body);
+  const fix=(body:object)=>jump(lead,'correct',body);
+  await jump(recorder,'bar',{height:110});
+  for(const cleared of [true,false,false]) await jump(recorder,'mark',{wristband:cleared?4118:4071,cleared});
+  await jump(recorder,'bar',{height:115});
+  await jump(recorder,'mark',{wristband:4118,cleared:false});await jump(recorder,'mark',{wristband:4118,cleared:false});
+  const attemptsOf=async(wristband:number)=>(await call(recorder,'/api/jumping/J12/high-jump')).json().attempts.filter((attempt:Attempt)=>attempt.wristband===wristband);
+  expect((await fix({wristband:4118,n:2,cleared:true,comment:'x'})).statusCode).toBe(409);
+  expect((await jump(recorder,'correct',{wristband:4118,n:2,remove:true,comment:'x'})).statusCode).toBe(403);
+  expect((await fix({wristband:4118,n:2,remove:true})).statusCode).toBe(400);
+  expect((await fix({wristband:4118,n:9,remove:true,comment:'x'})).statusCode).toBe(404);
+  expect((await fix({wristband:4118,n:2,cleared:false,comment:'x'})).statusCode).toBe(409);
+  // 4071 is out after 2 fails at 110. Flipping their 1st to cleared would leave a fail after a clear at the same bar; flipping the 2nd leaves fail then clear, so they are no longer out.
+  expect((await fix({wristband:4071,n:1,cleared:true,comment:'Wrong tap'})).statusCode).toBe(409);
+  expect((await fix({wristband:4071,n:2,cleared:true,comment:'Wrong tap'})).statusCode).toBe(200);
+  expect((await attemptsOf(4071)).map((attempt:Attempt)=>attempt.cleared)).toEqual([false,true]);
+  // Taking back 4118's 2nd try leaves them with one fail at 115, so they are no longer out.
+  const taken=await fix({wristband:4118,n:3,remove:true,comment:'Wrong wristband'});
+  expect(taken.statusCode).toBe(200);
+  expect((await attemptsOf(4118)).map((attempt:Attempt)=>attempt.cleared)).toEqual([true,false]);
+  expect((await jump(recorder,'mark',{wristband:4118,cleared:true})).statusCode).toBe(200);
+  expect((await read(lead,'J12')).auditNotes.map(note=>note.message)).toEqual(["Aisha took back 4118's try at 115 cm (failed) in J12 High Jump","Aisha changed 4071's try at 110 cm from failed to cleared in J12 High Jump"]);
+  // Confirmed medals stop recording.
+  expect((await call(lead,'/api/lead/jumping/events/J12/confirm-medals',{})).statusCode).toBe(200);
+  expect((await jump(recorder,'bar',{height:120})).json().message).toBe('The medals for J12 are confirmed. Ask a lead to reopen them before changing a try.');
+  expect((await jump(recorder,'mark',{wristband:4118,cleared:true})).statusCode).toBe(409);
+  expect((await jump(recorder,'undo',{wristband:4118})).statusCode).toBe(409);
 });

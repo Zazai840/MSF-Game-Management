@@ -1,7 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import type { ZoneEvent } from '../../shared/day.js';
-import { medalsDecided,nextPhase,type EventPhase } from '../../shared/event-phase.js';
+import { medalsDecided,nextPhase } from '../../shared/event-phase.js';
 import { podiumKey } from '../../shared/added-mark.js';
 import { bestText,jumpEventResults,tieOrder,type JumpEventRead,type JumpResultsRead } from '../../shared/jump-results.js';
 import { ordinal } from '../../shared/ordinal.js';
@@ -12,9 +11,9 @@ import { readAddedMarks,resultsSnapshot } from '../results/read.js';
 import { clearAddedMark,readAuditNotes,reopenAddedMark,rulingChange,writeAuditNote } from '../rulings/records.js';
 import { readTieSettlements } from '../rulings/ties.js';
 import { rulingDetails } from '../rulings/validation.js';
+import type { JumpEvent } from './decided.js';
 import { readHighJump } from './high-jump.js';
 import { entriesOf,readTries } from './tries.js';
-type JumpEvent=ZoneEvent & {phase:EventPhase};
 /** The day's jumping events in programme order; the Results list shows the enabled ones, the Day export all. */
 export async function readJumpEvents(db:Database,dayId:string,enabledOnly=true):Promise<JumpEvent[]> {
   return (await db.query(`SELECT id,code,name,section,format,enabled,type,(type='relays') AS relay,zone,measure,phase FROM events WHERE day_id=$1 AND zone='jumping'${enabledOnly?' AND enabled':''} ORDER BY programme_order,code`,[dayId])).rows;
