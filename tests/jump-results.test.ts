@@ -81,7 +81,14 @@ test('a lead reads the results, settles the tie with a comment, confirms the med
   expect(confirmed.auditNotes.map(note=>note.message)).toEqual(['Bilal confirmed the medals in J8','Aisha decided the tie for 1st at 310 cm in J8: 2002 then 2001 - Jump-off: 2002 won']);
   expect((await call(lead,'/api/lead/jumping/events/J8/confirm-medals',{})).statusCode).toBe(409);
 });
-test('Added: refused before the medals are confirmed, shared once marked, Changed since added after a try is corrected, and reopening needs a comment and takes the mark off',async()=>{
+test("a lead's Home Action required count includes an open jumping tie (one lead code leads both zones)",async()=>{
+  const {recorder,lead}=await start();
+  const count=async()=>(await call(lead,'/api/home')).json().actionRequired as number;
+  const before=await count();
+  await record(recorder,'J8',2001,310);await record(recorder,'J8',2002,310);
+  expect(await count()).toBe(before+1);
+});
+test('Added: refused before the medals are confirmed, shared once marked, Changed since added after a try is corrected, and reopening needs a comment',async()=>{
   const {recorder,lead,other}=await start();
   await record(recorder,'J8',2001,300,310);await record(recorder,'J8',2002,290);
   const added=(token:string,value:boolean)=>call(token,'/api/lead/jumping/events/J8/added',{added:value});

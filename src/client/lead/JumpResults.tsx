@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { addedWords,type AddedStatus } from '../../shared/added-mark.js';
+import { addedWords,reopenMedalsNote,type AddedStatus } from '../../shared/added-mark.js';
 import { eventTitle } from '../../shared/day.js';
 import { jumpResultsLine,jumpRowPlace,type JumpEventRead,type JumpResultRow,type JumpResultsRead,type JumpTie } from '../../shared/jump-results.js';
 import { resultsSections } from '../../shared/lead-results.js';
@@ -106,7 +106,7 @@ function Medals({code,read,onSaved}:{code:string;read:JumpEventRead;onSaved:(nex
       {settle>0 && <p className="rz-footer__reason">Settle {settle===1?'1 tie':`${settle} ties`} first.</p>}
       <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={settle>0 || busy?true:undefined} onClick={()=>{if(!settle && !busy) void send('confirm-medals',{},toastLine({kind:'stage-complete'}));}}>Confirm the medals</button></>
     :!reopening?<button type="button" className="rz-btn rz-btn--block" onClick={()=>setReopening(true)}>Reopen the medals</button>
-    :<><p className="rz-empty">Reopening takes the Added mark off the medals. Say why.</p><Comment value={comment} onChange={setComment} required/>
+    :<><p className="rz-empty">{reopenMedalsNote}</p><Comment value={comment} onChange={setComment} required/>
       <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={!comment.trim() || busy?true:undefined} onClick={()=>{if(comment.trim() && !busy) void send('reopen-medals',{comment},toastLine({kind:'reopened',stage:'event'}));}}>Reopen the medals</button>
       <button type="button" className="rz-btn rz-btn--block" onClick={()=>setReopening(false)}>Cancel</button></>}
   </>;
