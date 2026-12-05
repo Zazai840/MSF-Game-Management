@@ -34,6 +34,14 @@ _Avoid_: Scorer, judge, marker
 The height a High Jump event's children are jumping now, in whole cm. The Recorder sets it first, taps Cleared or Failed for each child's try, and raises it once every child still in has cleared it; it never goes down. A child is out after 2 fails in a row (a clear starts the count again), and their best is the highest height they cleared. Each child's tries show on the event's list as chips (115 ✓, 120 ✗ ✗); a Recorder can take back a child's last try while it is at the bar now, and an older one is a lead's to change.
 _Avoid_: Level, rung, ladder
 
+**Try**:
+One jump a child makes at a Speed Bounce or Long Jump event, recorded as a count of jumps, a distance in cm, or a Foul. Each child has 2 tries and the best try counts; the highest best try wins, and the top 3 are shown live as tries come in. A recorder types the wristband number, then each try; a lead can correct a try, which leaves an audit note.
+_Avoid_: Attempt
+
+**Foul**:
+A try recorded with no value, because the child fouled: it uses up the try and counts for nothing. A child with two fouls has no mark and no place.
+_Avoid_: Fault, miss
+
 **Section**:
 The competition category a child competes in: Boy Beavers, Girl Beavers, Boy Cubs, Girl Cubs, Boy Scouts or Girl Scouts.
 _Avoid_: Age group, category, division

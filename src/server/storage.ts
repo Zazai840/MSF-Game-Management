@@ -216,6 +216,15 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     FROM races r WHERE r.id=p.race_id AND p.part='runners' AND r.kind<>'final' AND r.state<>'saved' AND jsonb_typeof(p.value)='array'
       AND EXISTS (SELECT 1 FROM jsonb_array_elements(p.value) entry, jsonb_array_elements(CASE WHEN jsonb_typeof(entry->'legs')='array' THEN entry->'legs' ELSE '[]' END) leg
         WHERE jsonb_typeof(leg->'wristband')='number' AND leg->'here'<>'true'::jsonb);
+    -- A jumping event's tries (Speed Bounce, Long Jump): one row per child per try, 1 or 2. A null value is a Foul. Warnings are
+    -- the ones computed when the try was saved, with the recorder's Keep (shared/jump-tries.ts).
+    CREATE TABLE IF NOT EXISTS jump_tries (
+      event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      wristband integer NOT NULL, try_no smallint NOT NULL CHECK (try_no IN (1,2)),
+      value integer CHECK (value IS NULL OR value >= 0), warnings jsonb NOT NULL DEFAULT '[]',
+      by_name text NOT NULL, at timestamptz NOT NULL DEFAULT clock_timestamp(),
+      PRIMARY KEY(event_id,wristband,try_no)
+    );
     CREATE TABLE IF NOT EXISTS tie_settlements (
       event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
       tie_id text NOT NULL, settlement jsonb NOT NULL,
