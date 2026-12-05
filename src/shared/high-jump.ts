@@ -1,3 +1,4 @@
+import type { DayEvent } from './day.js';
 /**
  * High Jump, bar by bar (the 2025 and 2026 rulebooks): the bar goes up after each clear, a child is out after 2 fails in
  * a row, and the highest cleared height counts. A try is a mark at the bar: cleared or failed.
@@ -5,6 +6,8 @@
 export const failsToBeOut=2;
 /** The bar's first height and each raise offered: a rulebook gives neither, so a lead or recorder can type any whole cm. */
 export const barLimits={min:20,max:300,raise:5};
+/** What a phone shows for one High Jump event: the bar now (null until it is set) and every try in the order recorded. */
+export interface HighJumpRead { event:Pick<DayEvent,'code'|'name'|'section'>; bar:number|null; attempts:Attempt[] }
 export interface Attempt { wristband:number; height:number; cleared:boolean }
 /** Where a child stands at the bar: not yet jumped it, failed once (one try left), cleared it, or out of the competition. */
 export type Standing='waiting'|'one-fail'|'cleared'|'out';
@@ -44,3 +47,18 @@ export function standingLine(jumper:Jumper,bar:number|null) {
   if(jumper.out) return jumper.best===null?'Out · no height cleared':`Out · best ${jumper.best} cm`;
   return {waiting:`Next at ${bar} cm`,'one-fail':`One more try at ${bar} cm`,cleared:`Cleared ${bar} cm`,out:''}[jumper.standing];
 }
+/**
+ * Why a child's tries, in order, could not have happened, or null: a try after being out, a try at the same bar after a
+ * clear, a try at a lower bar than the last clear, or at another bar after a fail. A lead's correction must leave them standing.
+ */
+export function attemptsRefusal(wristband:number,attempts:readonly Attempt[]):string|null {
+  for(const [index,attempt] of attempts.entries()) {
+    const before=attempts.slice(0,index),last=before.at(-1);
+    if(isOut(before)) return `${wristband} would be out before their try at ${attempt.height} cm. Take that try back first.`;
+    if(last && (last.cleared?attempt.height<=last.height:attempt.height!==last.height)) return `${wristband}'s try at ${attempt.height} cm would no longer follow their try at ${last.height} cm. Take the later tries back first.`;
+  }
+  return null;
+}
+/** A lead's correction to one try, for the audit note. */
+export const correctedAttemptLine=(who:string,event:{code:string;name:string},wristband:number,height:number,from:boolean,to:boolean|null)=>
+  `${who} ${to===null?`took back ${wristband}'s try at ${height} cm (${from?'cleared':'failed'})`:`changed ${wristband}'s try at ${height} cm from ${from?'cleared':'failed'} to ${to?'cleared':'failed'}`} in ${event.code} ${event.name}`;

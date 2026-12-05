@@ -42,13 +42,15 @@ export function jumpWarnings(event:Pick<ZoneEvent,'section'|'measure'|'name'>,wr
 }
 /** A try in words: "210 cm", "34 jumps" or "Foul". */
 export const tryText=(value:number|null,measure:TriesMeasure)=>value===null?'Foul':`${value} ${triesWords[measure].unit}`;
-const bestOf=(entry:JumpEntry)=>entry.tries.reduce<number|null>((best,item)=>item.value!==null && (best===null || item.value>best)?item.value:best,null);
-/** The board, best first: the highest best try takes first place, a tie shares its place (1, 1, 3), and children with no mark come last, in wristband order. */
-export function jumpBoard(entries:readonly JumpEntry[]):JumpRow[] {
-  const rows=entries.map(entry=>({...entry,best:bestOf(entry)}));
-  rows.sort((a,b)=>(b.best??-1)-(a.best??-1) || a.wristband-b.wristband);
+/** A child's best try: the longest distance or highest count, or null with no valid try. */
+export const bestTry=(entry:JumpEntry)=>entry.tries.reduce<number|null>((best,item)=>item.value!==null && (best===null || item.value>best)?item.value:best,null);
+/** Children ranked by their best, highest first: the highest takes first place, a tie shares its place (1, 1, 3), and children with no mark come last, in wristband order. */
+export function rankByBest<T extends {wristband:number;best:number|null}>(items:readonly T[]):Array<T & {place:number|null;tied:boolean}> {
+  const rows=items.slice().sort((a,b)=>(b.best??-1)-(a.best??-1) || a.wristband-b.wristband);
   return rows.map(row=>({...row,place:row.best===null?null:1+rows.filter(other=>(other.best??-1)>row.best!).length,tied:row.best!==null && rows.filter(other=>other.best===row.best).length>1}));
 }
+/** The board, best first, by the best of each child's tries. */
+export const jumpBoard=(entries:readonly JumpEntry[]):JumpRow[]=>rankByBest(entries.map(entry=>({...entry,best:bestTry(entry)})));
 /** The top 3 as medals go: every child whose place is 1 to 3, so a tie for 3rd shows both. */
 export const topThree=(rows:readonly JumpRow[])=>rows.filter(row=>row.place!==null && row.place<=3);
 /** The try a child is on: 1 for a new wristband, 2 after try 1, null once both are in. */

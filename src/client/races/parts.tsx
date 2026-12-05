@@ -3,7 +3,7 @@ import { chipLabel,chipName,chipState,finalConfirm,finishedCount,raceNeedsFor,jo
 import type { ResultsTarget } from '../../shared/lead-results.js';
 import { initials,reportLink,useTestBuild } from '../shell/app-bar.js';
 import { entryCount } from '../../shared/teams.js';
-import { zoneNames,type Zone } from '../../shared/day.js';
+import { jumpingBetaLine,zoneNames,type Zone } from '../../shared/day.js';
 import { failureLine } from '../../shared/request-failure.js';
 import { useSheetEntry } from '../shell/addresses.js';
 import { useSheetFocus } from './sheet-focus.js';
@@ -53,6 +53,7 @@ export function Screen({screen,wide=false,narrow=false,children}:{screen:string;
   const testBuild=useTestBuild(),zone=useContext(ZoneContext);
   return <div className={`rz-screen rz-zone-${zone} rz-app${wide?' rz-app--wide':''}${narrow?' rz-app--narrow':''}`}>
     {testBuild && <div className="rz-testbuild"><span>Test build · {testBuild.commit.slice(0,7)}</span><a href={reportLink(testBuild,screen)} target="_blank" rel="noreferrer">Report a bug</a></div>}
+    {zone==='jumping' && <div className="rz-betaband"><b>Beta</b><span>{jumpingBetaLine}</span></div>}
     {children}
   </div>;
 }

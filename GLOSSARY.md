@@ -11,11 +11,11 @@ One independent competition day with its own wristbands, events and results; not
 _Avoid_: Event day, session
 
 **Day export**:
-The Excel file of an Olympics day's running results, laid out the way the scoring team uses, and the lasting record of that day. Its Day details tab names the day (Year, Region, Day) and who downloaded it when. Once an event's medals are confirmed, its Final tab (the Heats tab on a timed event or results without a final) shows the Day export line: the 1st, 2nd and 3rd its Input - Running row holds ("1st 2014 · 2nd 2003 · 3rd 2021", on a relay "1st Team 3 · 2nd Team 1 · 3rd Team 2").
+The Excel file of an Olympics day's results (running and jumping), laid out the way the scoring team uses, and the lasting record of that day. Its Input - Running sheet and its last sheet, Input - Jumping, have the same columns, one row per event with its medals. Its Day details tab names the day (Year, Region, Day) and who downloaded it when. Once an event's medals are confirmed, its Final tab (the Heats tab on a timed event or results without a final) shows the Day export line: the 1st, 2nd and 3rd its Input - Running row holds ("1st 2014 · 2nd 2003 · 3rd 2021", on a relay "1st Team 3 · 2nd Team 1 · 3rd Team 2"). A Jumping Zone event shows it on its own Results screen.
 _Avoid_: Backup, archive, dump
 
 **Added mark**:
-The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. If the medals are corrected, or reopened and confirmed again, the event reads "Changed since added" and sits under To add until marked again, whether or not the places turn out the same: the scoring database may hold the old ones. The Day export's Input - Running sheet shows "Yes" in its Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note and leaves the mark as Changed since added.
+The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. If the medals are corrected, or reopened and confirmed again, the event reads "Changed since added" and sits under To add until marked again, whether or not the places turn out the same: the scoring database may hold the old ones. The Day export's Input - Running and Input - Jumping sheets show "Yes" in their Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note and leaves the mark as Changed since added.
 _Avoid_: Uploaded, imported, sent
 
 **Running Zone**:
@@ -23,15 +23,19 @@ The area of an Olympics day where all running events take place.
 _Avoid_: Race section, running section
 
 **Jumping Zone**:
-The area of an Olympics day where the jumping events (J1 to J12: Speed Bounce, Long Jump, High Jump) take place. A phone works one zone at a time: Join asks which, and a lead can switch it from the job sheet. Every event belongs to a zone and has a measure: a time (running), a count of jumps, a distance in cm or a cleared height in cm.
+The area of an Olympics day where the jumping events (J1 to J12: Speed Bounce, Long Jump, High Jump) take place. A phone works one zone at a time: Join asks which, and a lead can switch it from the job sheet. Every event belongs to a zone and has a measure: a time (running), a count of jumps, a distance in cm or a cleared height in cm. A jumping event has no heats or final: its Results screen ranks the children by their best (the highest wins), a lead settles any tie that touches 1st, 2nd or 3rd by putting the tied children in order with a comment, then confirms the medals and marks them Added, as for a timed running event.
 _Avoid_: Jump section, field events
+
+**Beta**:
+The strip every Jumping Zone screen carries while the zone is new: "Jumping Zone is in beta. Tell a lead if something looks wrong." It says the zone's screens are still being proven, and is never used for a test build (the Test build avoids it).
+_Avoid_: Preview, experimental
 
 **Recorder**:
 The Jumping Zone's one volunteer job: typing each child's tries. Running's volunteer jobs are the Start line, the Finish line and the Timer.
 _Avoid_: Scorer, judge, marker
 
 **Bar** (High Jump):
-The height a High Jump event's children are jumping now, in whole cm. The Recorder sets it first, taps Cleared or Failed for each child's try, and raises it once every child still in has cleared it; it never goes down. A child is out after 2 fails in a row (a clear starts the count again), and their best is the highest height they cleared. Each child's tries show on the event's list as chips (115 ✓, 120 ✗ ✗); a Recorder can take back a child's last try while it is at the bar now, and an older one is a lead's to change.
+The height a High Jump event's children are jumping now, in whole cm. The Recorder sets it first, taps Cleared or Failed for each child's try, and raises it once every child still in has cleared it; it never goes down. A child is out after 2 fails in a row (a clear starts the count again), and their best is the highest height they cleared. Each child's tries show on the event's list as chips (115 ✓, 120 ✗ ✗); a Recorder can take back a child's last try while it is at the bar now, and an older one is a lead's to change: a lead's Change on a child flips or takes back any try, with a comment and an audit note, and the server works out who is out again. Once a lead confirms an event's medals, recording stops until they reopen them; a lead's correction that would open a tie for a medal place is refused until then.
 _Avoid_: Level, rung, ladder
 
 **Try**:

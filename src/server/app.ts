@@ -21,6 +21,7 @@ import { raceRoutes } from './races/routes.js';
 import { raceFlowRoutes } from './races/race-flow.js';
 import { liveRoutes } from './live/routes.js';
 import { highJumpRoutes } from './jumping/high-jump.js';
+import { jumpResultsRoutes } from './jumping/results.js';
 import { teamRoutes } from './relays/team-writes.js';
 export interface AppSettings {
   databaseUrl: string; ownerPassword: string; resetTestDay?: boolean; trustedProxyHops?: number;
@@ -72,6 +73,7 @@ export async function createApp(settings: AppSettings) {
   raceFlowRoutes(app,pool);
   teamRoutes(app,pool);
   highJumpRoutes(app,pool);
+  jumpResultsRoutes(app,pool);
   resultsRoutes(app,pool);
   rulingRoutes(app,pool);
   runnerRulingRoutes(app,pool);

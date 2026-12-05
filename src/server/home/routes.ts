@@ -3,6 +3,7 @@ import type pg from 'pg';
 import { atRevision,readResults,resultsSnapshot } from '../results/read.js';
 import { readResultsGrid } from '../results/routes.js';
 import { actions } from '../access/permissions.js';
+import { readJumpResults } from '../jumping/results.js';
 import { heldRole } from '../../shared/race-flow.js';
 /** Home's poll: who the phone is and, for a lead, the To check count and how many events are in Action required (the Results tab's count). The races come live from `/api/live/races`. */
 export function homeRoutes(app: FastifyInstance, pool: pg.Pool) {
@@ -13,6 +14,8 @@ export function homeRoutes(app: FastifyInstance, pool: pg.Pool) {
     // The role this phone last reported (ADR 0007), its own only: the phone reports again when it is not the one it shows.
     role:heldRole((await db.query('SELECT reported_role FROM sign_ins WHERE id=$1',[phone.id])).rows[0]?.reported_role??null,phone.level!=='Volunteer'),
     ...(phone.level === 'Volunteer' ? {} : {needsYou:await atRevision(db,phone.dayId,'results',()=>readResults(db,phone.dayId)).then(read=>read.needsYou.length),
-      actionRequired:(await readResultsGrid(db,phone.dayId)).groups.flatMap(group=>group.events).filter(item=>item.card.actionRequired).length})})));
+      // One lead code leads both zones, so an open jumping tie raises the badge too.
+      actionRequired:(await readResultsGrid(db,phone.dayId)).groups.flatMap(group=>group.events).filter(item=>item.card.actionRequired).length
+        +(await readJumpResults(db,phone.dayId)).groups.flatMap(group=>group.events).filter(item=>item.results.section==='Action required').length})})));
   action('GET', '/api/lead', 'Lead', (_request,_reply,phone)=>resultsSnapshot(pool,phone.dayId,db=>atRevision(db,phone.dayId,'results',()=>readResults(db,phone.dayId))));
 }

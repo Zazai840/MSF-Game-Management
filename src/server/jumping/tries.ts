@@ -1,21 +1,21 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import type { ZoneEvent } from '../../shared/day.js';
 import { alreadyTriedLine,bothTriesLine,correctedNumberLine,correctedTryLine,jumpValueRefusal,jumpWarnings,recordsTries,tryNumbers,tryText,type JumpEntry,type JumpingRead,type JumpWarning,type TryNumber,type TriesMeasure } from '../../shared/jump-tries.js';
 import { runnerListRefusal } from '../../shared/runner-list.js';
 import { actions,Refusal } from '../access/permissions.js';
 import { raceChange,type Database } from '../races/records.js';
 import { rulingChange,writeAuditNote } from '../rulings/records.js';
 import { rulingDetails } from '../rulings/validation.js';
+import { refuseOnceConfirmed,refuseOpenedTie,type JumpEvent } from './decided.js';
 /** A jumping event recorded by tries, by its code; High Jump (a height, bar by bar) is not one. */
-async function triesEvent(db:Database,dayId:string,code:string,lock=false):Promise<ZoneEvent> {
-  const event=(await db.query(`SELECT id,code,name,section,format,enabled,type,(type='relays') AS relay,zone,measure FROM events WHERE day_id=$1 AND code=$2 AND zone='jumping' AND enabled${lock?' FOR UPDATE':''}`,[dayId,code])).rows[0] as ZoneEvent|undefined;
+async function triesEvent(db:Database,dayId:string,code:string,lock=false):Promise<JumpEvent> {
+  const event=(await db.query(`SELECT id,code,name,section,format,enabled,type,(type='relays') AS relay,zone,measure,phase FROM events WHERE day_id=$1 AND code=$2 AND zone='jumping' AND enabled${lock?' FOR UPDATE':''}`,[dayId,code])).rows[0] as JumpEvent|undefined;
   if(!event) throw new Refusal(404,'Event not found');
   if(!recordsTries(event.measure)) throw new Refusal(400,`${event.name} is not recorded by tries`);
   return event;
 }
 interface TryRow { wristband:number; try_no:TryNumber; value:number|null; warnings:JumpWarning[]; by_name:string; at:Date }
-const entriesOf=(rows:readonly TryRow[]):JumpEntry[]=>{
+export const entriesOf=(rows:readonly TryRow[]):JumpEntry[]=>{
   const entries=new Map<number,JumpEntry>();
   for(const row of rows) {
     const entry=entries.get(row.wristband)??{wristband:row.wristband,tries:[]};
@@ -24,7 +24,7 @@ const entriesOf=(rows:readonly TryRow[]):JumpEntry[]=>{
   }
   return [...entries.values()];
 };
-const readTries=async(db:Database,eventId:string)=>(await db.query('SELECT wristband,try_no,value,warnings,by_name,at FROM jump_tries WHERE event_id=$1 ORDER BY wristband,try_no',[eventId])).rows as TryRow[];
+export const readTries=async(db:Database,eventId:string)=>(await db.query('SELECT wristband,try_no,value,warnings,by_name,at FROM jump_tries WHERE event_id=$1 ORDER BY wristband,try_no',[eventId])).rows as TryRow[];
 /** One jumping event with every child's tries, at the day's revision. */
 export async function readJumping(db:Database,dayId:string,code:string):Promise<JumpingRead> {
   const event=await triesEvent(db,dayId,code);
@@ -58,6 +58,7 @@ export function jumpingRoutes(app:FastifyInstance,pool:pg.Pool) {
     const wristband=wristbandOf(body.wristband),n=tryNumber(body.try),value=tryValue(body);
     await raceChange(pool,phone,async(client,unchanged)=>{
       const event=await triesEvent(client,phone.dayId,code,true);
+      refuseOnceConfirmed(event);
       const had=(await readTries(client,event.id)).filter(row=>row.wristband===wristband);
       const same=had.find(row=>row.try_no===n);
       if(same) {
@@ -104,6 +105,7 @@ export function jumpingRoutes(app:FastifyInstance,pool:pg.Pool) {
         await client.query('UPDATE jump_tries SET value=$1,warnings=$2 WHERE event_id=$3 AND wristband=$4 AND try_no=$5',[row.value,JSON.stringify(warnings),event.id,wristband,row.try_no]);
       }
       if(number!==wristband) await client.query('UPDATE jump_tries SET wristband=$1 WHERE event_id=$2 AND wristband=$3',[number,event.id,wristband]);
+      await refuseOpenedTie(client,phone.dayId,event,{entries:entriesOf(await readTries(client,event.id)),attempts:[],bar:null});
       for(const message of notes) await writeAuditNote(client,lead,event.id,{action:'correct-try',message,comment,touches:[]});
     });
     return readJumping(pool,phone.dayId,code);

@@ -51,6 +51,11 @@
 /* A test build's banner is the first thing on the screen: the navy strip is above it, and the app bar below it does not grow. */
 .rz-testbuild { border-top: var(--safe-top) solid var(--navy); }
 .rz-testbuild ~ .rz-appbar { --safe-top: 0px; }
+/* The Jumping Zone's beta strip sits where the test build strip does: it takes the safe-top inset only when no test build strip is above it. */
+.rz-betaband { border-top: var(--safe-top) solid var(--navy); display: flex; align-items: center; gap: var(--space-8); padding: var(--space-6) var(--gutter); background: var(--warn-soft); font-size: 13px; line-height: 1.3; }
+.rz-betaband b { text-transform: uppercase; letter-spacing: .04em; color: var(--navy); }
+.rz-betaband ~ .rz-appbar { --safe-top: 0px; }
+.rz-testbuild ~ .rz-betaband { border-top: 0; }
 .rz-testbuild, .rz-main, .rz-heats-nav, .rz-steps, .rz-footer { padding-left: var(--gutter); padding-right: var(--gutter); }
 .rz-tabs { margin-left: var(--gutter); margin-right: var(--gutter); }
 .rz-main { flex: 1; display: flex; flex-direction: column; gap: var(--space-12); padding-top: var(--space-6); padding-bottom: var(--space-16); }

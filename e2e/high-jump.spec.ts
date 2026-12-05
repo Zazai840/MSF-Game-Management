@@ -1,5 +1,5 @@
 import pg from 'pg';
-import {expect,join,lookProblems,ownName,ownWristbands,press,test,type Page} from './fixtures.js';
+import {expect,jobBand,join,lookProblems,ownName,ownWristbands,press,signInThroughApi,test,type Page} from './fixtures.js';
 // Intent: High Jump is recorded bar by bar (the captain's answer to question 2): a recorder sets the bar, marks each try Cleared or Failed,
 // the app puts a child out after 2 fails in a row and raises the bar once everyone still in has cleared it. The best cleared height counts.
 const eventTitle='High Jump · Boy Scouts';
@@ -85,4 +85,26 @@ test('a wristband from another section is warned about with Fix number and Keep,
   await press(page.getByRole('button',{name:'Cleared 100 cm',exact:true}));
   await press(page.getByRole('button',{name:'Keep',exact:true}));
   await expect(child(page,girl)).toHaveAccessibleName(`${girl}: Cleared 100 cm`);
+});
+test("a lead changes a High Jump try: a wrong fail becomes a clear, with a comment, and the child is in again",async({request,openPhone},info)=>{
+  await freshBar();
+  const number=await ownWristbands('Boy Scouts',1),a=number(1),headers=(token:string)=>({authorization:`Bearer ${token}`});
+  const recorder=await signInThroughApi(request,ownName('High jump fixer recorder'));
+  const post=async(path:string,data:object)=>expect((await request.post(`/api/jumping/J11/high-jump/${path}`,{headers:headers(recorder),data})).ok()).toBe(true);
+  await post('bar',{height:105});await post('mark',{wristband:a,cleared:false});await post('mark',{wristband:a,cleared:false});
+  const lead=await openPhone(ownName('High jump fixer'),{lead:true});
+  await press(jobBand(lead.page,'Zone lead'));
+  await press(lead.page.getByRole('radiogroup',{name:'Which zone?',exact:true}).getByRole('radio',{name:/^Jumping/}));
+  await lead.page.goto('/jumping/J11');
+  await expect(child(lead.page,a)).toHaveAccessibleName(`${a}: Out · no height cleared`);
+  await press(lead.page.getByRole('button',{name:`Change ${a}'s tries`,exact:true}));
+  const sheet=lead.page.getByRole('dialog');
+  await press(sheet.getByRole('button',{name:'Make try 2 at 105 cm cleared',exact:true}));
+  const save=sheet.getByRole('button',{name:'Save',exact:true});
+  await expect(save).toBeDisabled();
+  await sheet.getByLabel('Comment').fill('Second try was a clear');
+  expect(await lookProblems(lead.page)).toEqual([]);
+  await lead.page.screenshot({path:info.outputPath('high-jump-change.png')});
+  await press(save);
+  await expect(child(lead.page,a)).toHaveAccessibleName(`${a}: Cleared 105 cm`);
 });

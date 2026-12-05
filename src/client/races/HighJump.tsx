@@ -1,14 +1,14 @@
 import { useCallback,useEffect,useRef,useState,type ReactNode } from 'react';
 import { eventTitle } from '../../shared/day.js';
 import type { Job } from '../../shared/race-flow.js';
-import { barLimits,canRaise,jumpersAt,standingLine,type Attempt,type Jumper } from '../../shared/high-jump.js';
+import { barLimits,canRaise,jumpersAt,standingLine,type Attempt,type HighJumpRead,type Jumper } from '../../shared/high-jump.js';
 import { plainWristbandWarning } from '../../shared/wristband-checks.js';
 import { failureLine } from '../../shared/request-failure.js';
 import { api,StaleRequest } from '../api.js';
-import type { HighJumpRead } from '../../server/jumping/high-jump.js';
 import { NumberBox } from '../flow/NumberBox.js';
 import { useSubmit } from '../flow/useSubmit.js';
-import { Callout,Icon,JobBand,Opening,RaceBar } from './parts.js';
+import { Comment } from '../lead/Comment.js';
+import { Callout,Icon,JobBand,Opening,RaceBar,Sheet } from './parts.js';
 import { DigitsField } from './Steps.js';
 import { useWristbandEntry } from './wristband-entry.js';
 import { useScreenName } from '../shell/addresses.js';
@@ -24,6 +24,8 @@ function heights(attempts:readonly Attempt[]) {
   return groups;
 }
 const word=(cleared:boolean)=>cleared?'cleared':'failed';
+/** What a lead picks for one try: its other result, or take it back. */
+type Choice={n:number;cleared:boolean|null};
 /**
  * High Jump, bar by bar (/jumping/J11): set the bar, tap Cleared or Failed for each child's try, raise the bar once
  * everyone still in has cleared it. The app counts fails in a row and puts a child out after 2 (shared/high-jump.ts).
@@ -31,7 +33,7 @@ const word=(cleared:boolean)=>cleared?'cleared':'failed';
 export function HighJump({code,role,avatar,onBack,onRole}:{code:string;role:Job;avatar:ReactNode;onBack:()=>void;onRole?:()=>void}) {
   const [read,setRead]=useState<HighJumpRead|null>(null),[loadError,setLoadError]=useState('');
   const latest=useRef(0),path=`jumping/${encodeURIComponent(code)}/high-jump`;
-  const write=useSubmit();
+  const write=useSubmit(),lead=role==='lead',[correcting,setCorrecting]=useState<number|null>(null);
   useScreenName('High Jump');
   // The newest answer wins: a refresh that began before a write must not put the old marks back.
   const show=useCallback((next:HighJumpRead,ticket:number)=>{if(ticket===latest.current) {setRead(next);setLoadError('');}},[]);
@@ -81,10 +83,11 @@ export function HighJump({code,role,avatar,onBack,onRole}:{code:string;role:Job;
           </div>
         </section>
       </>}
-      {jumpers.length>0 && <ol className="rz-list" aria-label="Children on the bar">{jumpers.map(jumper=><Row key={jumper.wristband} jumper={jumper} bar={bar} busy={write.busy} onMark={cleared=>void send('mark',{wristband:jumper.wristband,cleared})} onUndo={()=>void send('undo',{wristband:jumper.wristband})}/>)}</ol>}
+      {jumpers.length>0 && <ol className="rz-list" aria-label="Children on the bar">{jumpers.map(jumper=><Row key={jumper.wristband} jumper={jumper} bar={bar} busy={write.busy} onMark={cleared=>void send('mark',{wristband:jumper.wristband,cleared})} onUndo={()=>void send('undo',{wristband:jumper.wristband})} onCorrect={lead?()=>setCorrecting(jumper.wristband):undefined}/>)}</ol>}
+      {correcting!==null && read && <CorrectSheet path={path} wristband={correcting} attempts={read.attempts.filter(attempt=>attempt.wristband===correcting)} onSaved={next=>{show(next,++latest.current);setCorrecting(null);}} onClose={()=>setCorrecting(null)}/>}
     </main></>;
 }
-function Row({jumper,bar,busy,onMark,onUndo}:{jumper:Jumper;bar:number|null;busy:boolean;onMark:(cleared:boolean)=>void;onUndo:()=>void}) {
+function Row({jumper,bar,busy,onMark,onUndo,onCorrect}:{jumper:Jumper;bar:number|null;busy:boolean;onMark:(cleared:boolean)=>void;onUndo:()=>void;onCorrect?:()=>void}) {
   const jumping=!jumper.out && jumper.standing!=='cleared' && bar!==null,last=jumper.attempts.at(-1);
   return <li className={jumper.out?'rz-listrow rz-listrow--out':'rz-listrow'} aria-label={`${jumper.wristband}: ${standingLine(jumper,bar)}`}>
     <div className="rz-listrow__main"><span className="rz-listrow__label">{jumper.wristband}</span>
@@ -94,6 +97,29 @@ function Row({jumper,bar,busy,onMark,onUndo}:{jumper:Jumper;bar:number|null;busy
     <div className="rz-jumprow__buttons">
       {jumping && [true,false].map(cleared=><button key={String(cleared)} type="button" className={cleared?'rz-btn rz-btn--primary rz-btn--small':'rz-btn rz-btn--small'} disabled={busy} aria-label={`${jumper.wristband} ${word(cleared)} ${bar} cm`} onClick={()=>onMark(cleared)}><Icon name={cleared?'check':'close'}/></button>)}
       {last?.height===bar && <button type="button" className="rz-btn rz-btn--small" disabled={busy} aria-label={`Take back ${jumper.wristband}'s last try`} onClick={onUndo}>Undo</button>}
+      {onCorrect && <button type="button" className="rz-btn rz-btn--small" disabled={busy} aria-label={`Change ${jumper.wristband}'s tries`} onClick={onCorrect}>Change</button>}
     </div>
   </li>;
+}
+/** A lead's correction of one child's try at any bar: flip it or take it back, with a comment the audit note keeps. The server works out who is out and who stands again. */
+function CorrectSheet({path,wristband,attempts,onSaved,onClose}:{path:string;wristband:number;attempts:readonly Attempt[];onSaved:(next:HighJumpRead)=>void;onClose:()=>void}) {
+  const submit=useSubmit(),[pick,setPick]=useState<Choice|null>(null),[comment,setComment]=useState('');
+  const choose=(n:number,cleared:boolean|null)=>setPick(pick?.n===n && pick.cleared===cleared?null:{n,cleared});
+  return <Sheet title={`Change ${wristband}'s tries`} onClose={onClose}>
+    {attempts.map((attempt,index)=>{
+      const n=index+1,mine=pick?.n===n?pick.cleared:undefined;
+      return <div key={n} className="rz-correct"><span className="rz-listrow__label">{attempt.height} cm · {word(attempt.cleared)}</span>
+        <div className="rz-jumprow__buttons">
+          {[true,false].filter(cleared=>cleared!==attempt.cleared).map(cleared=><button key={String(cleared)} type="button" className="rz-btn rz-btn--small" aria-pressed={mine===cleared} aria-label={`Make try ${n} at ${attempt.height} cm ${word(cleared)}`} onClick={()=>choose(n,cleared)}>{cleared?'Cleared':'Failed'}</button>)}
+          <button type="button" className="rz-btn rz-btn--small" aria-pressed={mine===null} aria-label={`Take back try ${n} at ${attempt.height} cm`} onClick={()=>choose(n,null)}>Take back</button>
+        </div></div>;
+    })}
+    <Comment value={comment} onChange={setComment} required/>
+    {submit.error && <Callout message={submit.error}/>}
+    <div className="rz-sheet__pair">
+      <button type="button" className="rz-btn" onClick={onClose}>Cancel</button>
+      <button type="button" className="rz-btn rz-btn--primary" disabled={!pick || !comment.trim() || submit.busy} onClick={()=>void submit.submit(async()=>onSaved(await api<HighJumpRead>(`${path}/correct`,
+        {wristband,n:pick!.n,...(pick!.cleared===null?{remove:true}:{cleared:pick!.cleared}),comment})))}>{submit.busy?'Saving…':'Save'}</button>
+    </div>
+  </Sheet>;
 }
