@@ -38,6 +38,21 @@ describe('the 2-fails-in-a-row rule',()=>{
     expect(markRefusal(jumpers,125,4000)).toBeNull();
   });
 });
+// Rule (rulebooks, question 2): a child is out exactly when 2 of their tries in a row failed, and their best is the highest height they cleared.
+// Bounded check: every run of 1 to 6 tries (C clear, F fail) a child can really have (none after going out), the bar rising 5 cm after each clear from 110.
+test('bounded: for every run of up to 6 tries, out means 2 fails in a row and best is the highest clear',()=>{
+  let runs=0;
+  for(let length=1;length<=6;length++) for(let bits=0;bits<2**length;bits++) {
+    const word=Array.from({length},(_,index)=>bits>>index&1?'C':'F').join('');
+    if(word.slice(0,-1).includes('FF')) continue;
+    let clears=0;
+    const tries=[...word].map(letter=>{const attempt=mark(1,110+5*clears,letter==='C');if(letter==='C') clears++;return attempt;});
+    const [jumper]=jumpersAt(tries,tries.at(-1)!.height);
+    expect([word,jumper.out,jumper.best]).toEqual([word,word.includes('FF'),clears?110+5*(clears-1):null]);
+    runs++;
+  }
+  expect(runs).toBe(64);
+});
 let app:FastifyInstance;
 afterEach(async()=>{await app?.close();});
 const call=(token:string,url:string,body?:unknown)=>app.inject({method:body===undefined?'GET':'POST',url,headers:{authorization:`Bearer ${token}`},...(body===undefined?{}:{payload:body as object})});
