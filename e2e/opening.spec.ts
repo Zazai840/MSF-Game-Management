@@ -8,7 +8,7 @@ test('while the app opens, everyone sees the new-look bar with a spinner and Ope
   const {page}=await openPhone(ownName('Opening volunteer'));
   // The home read is held, as on a slow phone, until the test lets it through.
   let release!:()=>void;const held=new Promise<void>(resolve=>release=resolve);
-  await page.route('**/api/home',async route=>{await held;await route.continue();});
+  await page.route('**/api/home*',async route=>{await held;await route.continue();});
   await page.reload();
   const header=page.getByRole('banner');
   await expect(header).toContainText('MSF Olympics');await expect(header).toContainText('Running Zone');
@@ -23,13 +23,13 @@ test('while the app opens, everyone sees the new-look bar with a spinner and Ope
 
 test('a phone that cannot reach the app while opening sees Could not connect - try again, and Refresh tries again',async({openPhone},info)=>{
   const {page}=await openPhone(ownName('Opening offline'));
-  await page.route('**/api/home',route=>route.abort('internetdisconnected'));
+  await page.route('**/api/home*',route=>route.abort('internetdisconnected'));
   await page.reload();
   const callout=page.getByRole('alert');
   await expect(callout).toContainText('Could not connect - try again');
   expect(await lookProblems(page)).toEqual([]);
   await page.screenshot({path:info.outputPath('could-not-connect.png'),fullPage:true});
-  await page.unroute('**/api/home');
+  await page.unroute('**/api/home*');
   await press(callout.getByRole('button',{name:'Refresh',exact:true}));
   await races(page);
 });
