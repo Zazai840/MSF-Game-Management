@@ -123,7 +123,7 @@ test('a stream opened early that no screen takes is closed after its keep time',
   await page.evaluate(()=>localStorage.removeItem('msf:role'));
   await page.clock.install();
   const streamed=page.waitForRequest(request=>racesListStream(request.url()),{timeout:3000});
-  const closed=page.waitForEvent('requestfailed',request=>racesListStream(request.url()),{timeout:5000});
+  const closed=page.waitForEvent('requestfailed',{predicate:request=>racesListStream(request.url()),timeout:5000});
   await page.reload();
   await streamed;
   await expect(page.getByRole('heading',{name:"What's your job today?",exact:true})).toBeVisible();
