@@ -69,7 +69,7 @@ leak. The e2e helpers that go back to Races now wait for the list from the strea
 Why: a phone far from its database pays one network round trip per query, and a tap made 26-42 queries one after another.
 Measured by the server itself (every reply now carries `Server-Timing: total;dur=..., db;dur=...;desc="N queries"`),
 one 60m heat through every write, production build, local Postgres, quiet day, same script on both builds
-(`tests/race-flow-queries.test.ts` pins the "after" counts). Queries include the sign-in check and the answer's read.
+(`tests/race-flow-queries.test.ts` pins the "after" counts). Queries are the trips a tap waits on: the sign-in check and the answer's read are included (no stream open).
 
 | Request | Queries before | Queries after | Server ms before -> after |
 |---|---|---|---|
@@ -92,7 +92,8 @@ event results kept for the revision.
 Not reached: the plan hoped for about 5 trips a write. A write is 6-7 trips (sign-in, begin and lock, read the race, the
 step's own write, the read that decides whether the race saves itself, raise and commit) and the answer's read is 8 more
 the first time after a change (a day with every heat saved reads the event's results: 12 more), then 0 for everyone
-else. With three streams open, whose reads the answer shares, a write is 6-8 queries.
+else. With three streams open, a write's own queries are 6-8 (a heat's making is a setup step at 21) because a stream
+has started the shared answer read, which the tap still waits on: the trips it waits on stay 14-15.
 
 With the database a modelled 6 ms round trip away (a delaying proxy on the Postgres link, 3 ms each way; 3 runs of the
 same script on each build, server time as the phone's request saw it):
@@ -108,5 +109,6 @@ same script on each build, server time as the phone's request saw it):
 | Races list | 198-210 ms | 72-80 ms |
 
 Production: `/api/health` (no query) answered in 167-172 ms median from here, via Railway's `cdg1` edge; where its
-database sits is not yet known: read `db;dur` in Server-Timing on any real tap after this ships, and scale the table
+database sits is not yet known: read `db;dur` in Server-Timing on any real tap after this ships (its count and `db;dur` leave out an answer read a stream
+started first, the usual case on event day: `total;dur` minus the db part shows what is not counted), and scale the table
 above by the real round trip.
