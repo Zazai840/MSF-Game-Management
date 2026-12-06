@@ -1,5 +1,5 @@
 import { createContext,useContext,type ReactNode } from 'react';
-import { ErrorCallout,Icon,Pattern,Screen,type IconName,Opening } from '../races/parts.js';
+import { ErrorCallout,Icon,Pattern,Screen,ZoneContext,type IconName,Opening } from '../races/parts.js';
 import { SlidingTabs } from '../races/SlidingTabs.js';
 import { entryBack,useScreenName,type LeadsBarTab,type View } from '../shell/addresses.js';
 /** What every lead screen needs from the app: the avatar with its menu, where Back goes, and the lead's bar. */
@@ -34,6 +34,8 @@ export const OpeningBody=({error}:{error:unknown})=><main className="rz-main">{e
 const leadsBarTabs:Array<[name:LeadsBarTab,icon:IconName,view:View]>=[['Races','hurdle',{kind:'races'}],['Results','trophy',{kind:'results'}],['Day setup','sliders',{kind:'day'}]];
 /** The Lead's bar (glossary), `LeadsBar`; the header above is `LeadHeader`. Races, Results and Day setup as three tabs (Results shows how many events are in Action required) at the foot of Races and of every lead screen (LeadHeader draws it), on a lead's phone only; the Race screen has none. `current` is the lit tab (addresses.ts, barTabOf). It is the header's navy surface with its pattern. Each screen draws it again, and the current tab's cell slides from the tab shown before. */
 export function LeadsBar({current,actionRequired=0,onOpen}:{current:LeadsBarTab;actionRequired?:number;onOpen:(view:View)=>void}) {
-  return <SlidingTabs set="lead" label="Lead screens" className="rz-leads-bar rz-on-dark" current={current} onTab={name=>onOpen(leadsBarTabs.find(tab=>tab[0]===name)![2])}
-    tabs={leadsBarTabs.map(([name,icon])=>[name,<><Icon name={icon}/>{name}{name==='Results' && actionRequired>0 && <span className="rz-tab-count" aria-hidden="true" data-count={actionRequired}/>}</>])}><Pattern/></SlidingTabs>;
+  // The jumping zone has no races: its first tab is Jumps, and opens the same Home.
+  const jumping=useContext(ZoneContext)==='jumping',first=(name:LeadsBarTab)=>jumping && name==='Races'?'Jumps':name;
+  return <SlidingTabs set="lead" label="Lead screens" className="rz-leads-bar rz-on-dark" current={first(current)} onTab={name=>onOpen(leadsBarTabs.find(tab=>first(tab[0])===name)![2])}
+    tabs={leadsBarTabs.map(([name,icon])=>[first(name),<><Icon name={jumping && name==='Races'?'jump':icon}/>{first(name)}{name==='Results' && actionRequired>0 && <span className="rz-tab-count" aria-hidden="true" data-count={actionRequired}/>}</>])}><Pattern/></SlidingTabs>;
 }

@@ -1,8 +1,8 @@
-import { useId,useState,type FormEvent } from 'react';
+import { useContext,useId,useState,type FormEvent } from 'react';
 import { dayNumbers, exportBehind, exportStatus, regions, thisDayChosen, thisDayYears, type DayRead, type ThisDay as ThisDayRead } from '../../shared/day.js';
 import { api,apiDownload,phoneStorage,startNewDay } from '../api.js';
 import { useToast } from '../races/Toast.js';
-import { DockedFooter,ErrorCallout,Icon,Sheet } from '../races/parts.js';
+import { DockedFooter,ErrorCallout,Icon,Sheet,ZoneContext } from '../races/parts.js';
 import { LeadHeader } from './LeadHeader.js';
 import type { View } from '../shell/addresses.js';
 import { toastLine } from '../../shared/toast-lines.js';
@@ -123,11 +123,11 @@ export function NewDay() {
  * screen, but Make a new lead code, which asks in its sheet. A row in the warning style waits for the lead.
  */
 export function Day({day,phones,onOpen,onChanged,onSaved}:{day:DayRead;phones:number|null;onOpen:(view:View)=>void;onChanged:()=>Promise<void>;onSaved:()=>void}) {
-  const [asking,setAsking]=useState(false);
+  const [asking,setAsking]=useState(false),zone=useContext(ZoneContext);
   const events=day.events.length,labelled=thisDayChosen(day);
   const rows:Array<{label:string;meta?:string|null;warn?:boolean;view?:View}>=[
     {label:'This day',meta:labelled?`${day.year} · ${day.region} · Day ${day.dayNumber}`:'Choose the region and day',warn:!labelled,view:{kind:'this-day'}},
-    {label:'Events',meta:`${events} ${events===1?'event':'events'}`,view:{kind:'events'}},
+    ...(zone==='jumping'?[]:[{label:'Events',meta:`${events} ${events===1?'event':'events'}`,view:{kind:'events'} as View}]),
     {label:'Signed in today',meta:phones===null?null:`${phones} ${phones===1?'person':'people'} signed in today`,view:{kind:'signed-in-today'}},
     {label:'Change Olympics password',view:{kind:'olympics-password'}},
     {label:'Make a new lead code'},

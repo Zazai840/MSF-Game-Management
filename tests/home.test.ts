@@ -20,4 +20,6 @@ test('Home\'s poll answers who the phone is and a lead\'s To check count; its ev
   expect((await call(lead,'/api/home')).json().needsYou).toBe(0);
   await setup.order(volunteer,'R16',[3045]);await setup.times(volunteer,'R16',[3300]);await setup.submit(volunteer,'R16');
   expect((await call(lead,'/api/home')).json()).toMatchObject({needsYou:1,actionRequired:1});
+  // Intent: a jumping lead's Results badge leaves out running races (the saved race above is in Action required for the running zone only).
+  expect((await call(lead,'/api/home?zone=jumping')).json().actionRequired).toBe(0);
 });
