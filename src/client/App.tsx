@@ -4,6 +4,7 @@ import type { ResultsTarget } from '../shared/lead-results.js';
 import { heldRole,holdsRole,jobInZone,switchJobLine,type Job,type Step } from '../shared/race-flow.js';
 import { zoneNames,type Zone } from '../shared/day.js';
 import { api, phoneStorage,StaleRequest,type HomeTab } from './api.js';
+import { racesLive,warmLive } from './live.js';
 import { SignIn } from './access/SignIn.js';
 import { addressOf,entryBack,onSheetEntry,parentOf,sameScreen,barTabOf,sheetBack,shownName,viewAt,type View } from './shell/addresses.js';
 import { reloadApp } from './shell/updates.js';
@@ -104,6 +105,8 @@ export function App() {
   },[]);
   useEffect(()=>{
     if (!signedIn) return;
+    // The screen's stream starts beside the home read, not after it: Races, or the race an address opened.
+    if(!home && zone!=='jumping' && (view.kind==='races' || view.kind==='race')) warmLive(view.kind==='race'?`live/races/${view.id}`:racesLive);
     void refresh(); const timer=window.setInterval(()=>void refresh(),5000);
     const visible=()=>{if (document.visibilityState === 'visible') void refresh();};
     document.addEventListener('visibilitychange',visible);

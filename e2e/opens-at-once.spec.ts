@@ -1,4 +1,4 @@
-import {expect,join,lookProblems,ownCode,ownEvent,ownName,test,writeCheckIn,racesListStream} from './fixtures.js';
+import {backToRaces,expect,join,lookProblems,openRace,ownCode,ownEvent,ownName,test,writeCheckIn,racesListStream} from './fixtures.js';
 
 test('a lead screen seen before opens at once with what it showed last, and a first open shows the spinner over Opening',async({openPhone,request})=>{
   const code=await ownCode(),name=ownName('At once');
@@ -52,4 +52,47 @@ test('what a phone showed last goes with Log out: the next person sees Opening, 
   await join(page,ownName('At once second'),{job:'Timer'});
   await expect(page.getByRole('status').filter({hasText:'Opening…'})).toBeVisible();
   await expect(card).toHaveCount(0);
+});
+
+test('a race seen before opens at once with what it showed last, and the stream brings in what changed meanwhile',async({openPhone,request})=>{
+  const code=await ownCode(),name=ownName('Race at once');
+  await ownEvent(request,code,name,'Girl Cubs','timed');
+  const {page,token}=await openPhone(ownName('Race at once Finish'),{job:'finish'});
+  await writeCheckIn(request,token,code,[2951]);
+  const runners=page.getByRole('list',{name:'Runners not yet placed'}).getByRole('button');
+  await openRace(page,name);
+  await expect(runners).toHaveText(['2951']);
+  await backToRaces(page);
+  // The race's stream is held, as a slow link holds it: the race still opens with its runner, under no Opening line.
+  let release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/api/live/races/*',async route=>{await held;await route.continue();});
+  await openRace(page,name);
+  await expect(runners).toHaveText(['2951']);
+  await expect(page.getByRole('status').filter({hasText:'Opening…'})).toHaveCount(0);
+  // Another phone checked a runner in meanwhile: it shows once the stream answers.
+  await writeCheckIn(request,token,code,[2951,2952]);
+  release();
+  await expect(runners).toHaveText(['2951','2952']);
+  expect(await lookProblems(page)).toEqual([]);
+});
+
+test('opening the app starts the races stream beside the home read, not after it, and the stream is opened once',async({openPhone,request})=>{
+  const code=await ownCode(),name=ownName('Stream beside home');
+  await ownEvent(request,code,name,'Girl Cubs','timed');
+  const {page,token}=await openPhone(ownName('Stream beside home lead'),{lead:true});
+  await writeCheckIn(request,token,code,[2961]);
+  const card=page.getByRole('article',{name:`${name} · Girl Cubs`,exact:true});
+  await expect(card).toBeVisible();
+  let release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/api/home*',async route=>{await held;await route.continue();});
+  let streams=0;
+  page.on('request',request=>{if(racesListStream(request.url())) streams++;});
+  const sent=page.waitForRequest(request=>racesListStream(request.url()),{timeout:3000});
+  await page.reload();
+  // The stream's request is out while home is still held.
+  await sent;
+  release();
+  await expect(card).toBeVisible();
+  await expect(page.locator('.rz-refresh')).toHaveText(/Updated at \d/);
+  expect(streams).toBe(1);
 });

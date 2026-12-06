@@ -26,14 +26,14 @@ export interface SavedStep { raceId:string; step:Step; version:number; message:s
  */
 export function RaceShell({raceId,step:opened,role,avatar,onRole,onBack,onGone,onRace,onSaved,onResults,onOpen,onPage}:{raceId:string;step?:Step;role:Role;avatar:ReactNode;onRole:()=>void;onBack:()=>void;
   onGone:(line:string)=>void;onRace:(id:string,step?:Step)=>void;onSaved:(saved:SavedStep)=>void;onResults:(target:ResultsTarget)=>void;onOpen:(view:View)=>void;onPage:(code:string)=>void}) {
-  const {snapshot,error,gone,offer,refresh}=useLive<RaceFlowRead>(`live/races/${raceId}`);
+  const {snapshot,live,error,gone,offer,refresh}=useLive<RaceFlowRead>(`live/races/${raceId}`,{remember:true});
   // A race a lead removed for good (an unrun final, a permanent delete) has nothing left to show: back to Races.
   useEffect(()=>{if(gone) onGone(snapshot?`A lead removed ${snapshot.group.event.section} ${raceName(snapshot.race)}`:'That race is gone');},[gone]);
   const flow=useFlowWrite(raceId,offer);
   // This lead's own done mark, while it is on its way: the mark that saves the race goes to Races with the toast, so
   // the race page must not take this screen's place first. Only a save by someone else does that.
   const [marking,setMarking]=useState(false);
-  const lead=role==='lead',page=lead && !marking && snapshot?.race.state==='saved';
+  const lead=role==='lead',saved=snapshot?.race.state==='saved',page=lead && !marking && live && saved;
   useEffect(()=>{if(page) onPage(snapshot!.group.event.code);},[page]);
   const [tab,setTab]=useState<Step>(opened??'runners');
   // Another role's step, opened read-only from the step strip.
@@ -50,7 +50,7 @@ export function RaceShell({raceId,step:opened,role,avatar,onRole,onBack,onGone,o
   const swipe=useRef<{x:number;y:number}|null>(null);
   // "Back to Heat 2" on a lead screen opened from here (Open in Results).
   useScreenName(snapshot?raceName(snapshot.race):'Race');
-  if(!snapshot || page) return <><RaceBar title="Race" code="" role={role} onBack={onBack}>{avatar}</RaceBar><JobBand role={role} onOpen={onRole}/>
+  if(!snapshot || page || (lead && saved && !live)) return <><RaceBar title="Race" code="" role={role} onBack={onBack}>{avatar}</RaceBar><JobBand role={role} onOpen={onRole}/>
     <main className="rz-main">{error?<Callout message={error}/>:<Opening/>}</main></>;
   const {race,group}=snapshot,event=group.event,shown=stepsOf(race),own=lead?null:roleSteps[role];
   const step=lead?(shown.includes(tab)?tab:'runners'):viewing && shown.includes(viewing)?viewing:own!;
