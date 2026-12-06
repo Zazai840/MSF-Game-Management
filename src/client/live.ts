@@ -12,7 +12,7 @@ const silence=()=>30_000+Math.random()*15_000;
 export const racesLive='live/races?changes=1';
 /** A stream opened before its screen mounted (`warmLive`), kept this long for that screen to take it. */
 const warmFor=8000;
-const warm=new Map<string,{opened:Promise<Response>;drop:()=>void}>();
+const warm=new Map<string,{opened:Promise<Response>;timer:number;drop:()=>void}>();
 /**
  * Opens a live stream now, so the app's first read of it goes out beside `home` and not after it: the screen that reads
  * `path` takes it in place of opening its own. One nobody takes within `warmFor` (the phone has no job yet, another screen
@@ -21,8 +21,8 @@ const warm=new Map<string,{opened:Promise<Response>;drop:()=>void}>();
 export function warmLive(path:string) {
   if(warm.has(path)) return;
   const controller=new AbortController(),opened=apiResponse(path,undefined,controller.signal);
-  const drop=()=>{clearTimeout(timer);controller.abort();if(warm.get(path)===entry) warm.delete(path);};
-  const entry={opened,drop},timer=setTimeout(drop,warmFor);
+  const drop=()=>{clearTimeout(entry.timer);controller.abort();if(warm.get(path)===entry) warm.delete(path);};
+  const entry={opened,timer:window.setTimeout(drop,warmFor),drop};
   opened.catch(()=>{});
   warm.set(path,entry);
 }
@@ -31,6 +31,8 @@ function takeWarm(path:string,signal:AbortSignal) {
   const held=warm.get(path);
   if(!held) return null;
   warm.delete(path);
+  // Taken: the timer must not close the stream now being read.
+  clearTimeout(held.timer);
   signal.addEventListener('abort',held.drop);
   return held.opened;
 }

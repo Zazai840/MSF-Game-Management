@@ -88,11 +88,15 @@ test('opening the app starts the races stream beside the home read, not after it
   let streams=0;
   page.on('request',request=>{if(racesListStream(request.url())) streams++;});
   const sent=page.waitForRequest(request=>racesListStream(request.url()),{timeout:3000});
+  await page.clock.install();
   await page.reload();
   // The stream's request is out while home is still held.
   await sent;
   release();
   await expect(card).toBeVisible();
   await expect(page.locator('.rz-refresh')).toHaveText(/Updated at \d/);
+  // Past the time an untaken stream is kept (8 s): the stream taken stays open, with no lost-connection note and no second stream.
+  await page.clock.runFor(9000);
+  await expect(page.getByText('Connection lost - trying again',{exact:true})).toHaveCount(0);
   expect(streams).toBe(1);
 });
