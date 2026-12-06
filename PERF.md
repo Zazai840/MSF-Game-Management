@@ -92,8 +92,21 @@ event results kept for the revision.
 Not reached: the plan hoped for about 5 trips a write. A write is 6-7 trips (sign-in, begin and lock, read the race, the
 step's own write, the read that decides whether the race saves itself, raise and commit) and the answer's read is 8 more
 the first time after a change (a day with every heat saved reads the event's results: 12 more), then 0 for everyone
-else. Quiet local server time barely moves (Postgres is microseconds away), so the gain is in trips: with a database 3 ms
-away that is about 29 x 3 = 87 ms -> 15 x 3 = 45 ms for a check-in, and 27 x 3 = 81 ms -> 1 x 3 = 3 ms for the other
-phones (worked out, not measured). Production: `/api/health` (no query) answered in 167-172 ms median from here with
-the edge at 13 ms, via Railway's `cdg1` edge; where its database sits is not yet known: read `db;dur` in Server-Timing
-on any real tap after this ships.
+else. With three streams open, whose reads the answer shares, a write is 6-8 queries.
+
+With the database a modelled 6 ms round trip away (a delaying proxy on the Postgres link, 3 ms each way; 3 runs of the
+same script on each build, server time as the phone's request saw it):
+
+| Request | Before | After |
+|---|---|---|
+| Check in 3 runners | 232-240 ms | 130-133 ms |
+| Save the order | 244-270 ms | 134-140 ms |
+| Save the times | 222-246 ms | 120-126 ms |
+| Done on a step | 205-365 ms | 109-121 ms |
+| Done on the last step (the race saves) | 338-524 ms | 216-298 ms |
+| Second phone opens or refreshes the race | 229-337 ms | 9-11 ms |
+| Races list | 198-210 ms | 72-80 ms |
+
+Production: `/api/health` (no query) answered in 167-172 ms median from here, via Railway's `cdg1` edge; where its
+database sits is not yet known: read `db;dur` in Server-Timing on any real tap after this ships, and scale the table
+above by the real round trip.
