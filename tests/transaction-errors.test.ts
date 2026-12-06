@@ -3,13 +3,15 @@ import type pg from 'pg';
 import { raceChange } from '../src/server/races/records.js';
 import { resultsSnapshot } from '../src/server/results/read.js';
 import { signInTransaction } from '../src/server/access/sign-in.js';
-const phone={id:'phone',dayId:'day',name:'Ahmed',level:'Volunteer' as const,profileId:'profile'};
+const phone={id:'00000000-0000-4000-8000-000000000001',dayId:'00000000-0000-4000-8000-000000000002',name:'Ahmed',level:'Volunteer' as const,profileId:'profile'};
+// A query of several statements answers with one result each, as pg does.
+const answer=(sql:string)=>{const one={rows:[{id:'day'}],rowCount:1};return sql.includes(';')?[one,one,one]:one;};
 for(const name of ['raceChange','resultsSnapshot','signInTransaction'] as const) {
   for(const rollbackFails of [false,true]) test(`${name} preserves the original error (rollback failure: ${rollbackFails})`,async()=>{
     const original=new Error('transaction failed'),rollback=new Error('rollback failed');
     const query=vi.fn(async(sql:string)=>{
       if(sql==='ROLLBACK' && rollbackFails) throw rollback;
-      return {rows:[{id:'day'}],rowCount:1};
+      return answer(sql);
     });
     const release=vi.fn(),client={query,release} as unknown as pg.PoolClient;
     const pool={connect:async()=>client} as unknown as pg.Pool;
@@ -20,7 +22,7 @@ for(const name of ['raceChange','resultsSnapshot','signInTransaction'] as const)
     expect(release).toHaveBeenCalledExactlyOnceWith(name==='signInTransaction'?(rollbackFails?rollback:undefined):original);
   });
   test(`${name} releases successful transactions without an error`,async()=>{
-    const query=vi.fn(async()=>({rows:[{id:'day'}],rowCount:1}));
+    const query=vi.fn(async(sql:string)=>answer(sql));
     const release=vi.fn(),client={query,release} as unknown as pg.PoolClient;
     const pool={connect:async()=>client} as unknown as pg.Pool;
     const result=name==='raceChange'?raceChange(pool,phone,async()=>42):name==='resultsSnapshot'?resultsSnapshot(pool,phone.dayId,async()=>42):signInTransaction(pool,async()=>42);

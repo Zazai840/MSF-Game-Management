@@ -38,11 +38,11 @@ test('batched pool and client reads match individual reads, preserve ordering, a
     expect(expected.slice(2).map(race=>race.final?.hasRun)).toEqual([false,true,true,true]);
     const poolQuery=vi.spyOn(pool,'query');
     expect(await listRaces(pool,day)).toEqual(expected);
-    expect(poolQuery).toHaveBeenCalledTimes(3);
+    expect(poolQuery).toHaveBeenCalledTimes(1);
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const clientQuery=vi.spyOn(client,'query');
     expect(await listRaces(client,day)).toEqual(expected);
-    expect(clientQuery).toHaveBeenCalledTimes(3);
+    expect(clientQuery).toHaveBeenCalledTimes(1);
     await client.query('COMMIT');
     expect((await listRaces(pool,otherDay)).map(race=>race.id)).toEqual([ids[7]]);
     poolQuery.mockClear();

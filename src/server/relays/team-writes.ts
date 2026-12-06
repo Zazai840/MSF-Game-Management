@@ -4,9 +4,8 @@ import type pg from 'pg';
 import type { Phone } from '../../shared/domain.js';
 import type { RelayTeam } from '../../shared/teams.js';
 import { actions,Refusal } from '../access/permissions.js';
-import { resultsSnapshot } from '../results/read.js';
 import { changedLine,raceName } from '../../shared/race-flow.js';
-import { addTeamToFinal,changeTeamEntry,raceFlowRead } from '../races/race-flow.js';
+import { addTeamToFinal,changeTeamEntry,raceFlowFor } from '../races/race-flow.js';
 import { saveIfDone } from '../races/steps.js';
 import { finalTeam,keepFinalistLegs } from '../races/final-field.js';
 import { raceChange } from '../races/records.js';
@@ -42,7 +41,7 @@ export function teamRoutes(app:FastifyInstance,pool:pg.Pool) {
       // As every race-flow write ends: the race saves itself once its steps are all done.
       await saveIfDone(client,phone,raceId);
     });
-    return resultsSnapshot(pool,phone.dayId,db=>raceFlowRead(db,phone,raceId));
+    return raceFlowFor(pool,phone,raceId);
   }
   // A team typed into a heat (`joinRaceId`): the only way a team is made. It takes the next number the relay has never
   // used (the day lock serialises two at once, so they never clash) and joins the heat in the same write, as Add does.

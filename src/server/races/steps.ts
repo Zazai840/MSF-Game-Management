@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type { DayEvent } from '../../shared/day.js';
 import type { Phone } from '../../shared/domain.js';
-import { entryName,isTeamEntry,runnersOf,type RaceEntry,type RacePartName,type RaceRead,type TeamEntry } from '../../shared/races.js';
+import { entryName,isTeamEntry,runnersOf,type RaceEntry,type RaceRead,type TeamEntry } from '../../shared/races.js';
 import type { RelayTeam } from '../../shared/teams.js';
 import { addedToFinal,finalMark,runnerChangeLine,type FinalField } from '../../shared/finals.js';
 import { digitsForTime,timeRefusal,removedPlaces,timesOutOfOrder,timesWithoutPlaces } from '../../shared/time-entry.js';
@@ -12,14 +12,15 @@ import { finishOf,onlyRunners,placesBoard,raceName,stepBlocker,stepParts,steps,s
 import { raceStatus } from '../../shared/race-status.js';
 import { Refusal } from '../access/permissions.js';
 import { joiningTeam,readTeamLists } from '../relays/teams.js';
-import { readRace } from './records.js';
+import { readRaceMarked,type StoredRace } from './records.js';
 import { publishPart,sameRunnerSnapshot } from './versions.js';
 import { markAbsentFinalists,markReplacement } from './final-field.js';
 import { annotateRunners,keptWarningNumbers } from './warnings.js';
 import { writeChangeNote } from '../rulings/records.js';
 import { requireFinalChange } from '../rulings/validation.js';
 /** What a step write acts on: the event and the race as it stands. */
-export interface WriteTarget { event:DayEvent; race:RaceRead }
+/** `stored` is the race as `requireCurrent` read it under the day lock: nothing has written since, so steps use it instead of reading again. */
+export interface WriteTarget { event:DayEvent; race:RaceRead; stored:StoredRace }
 export type CheckInInput=ReturnType<typeof checkInInput>;
 /** A check-in body: the race and runners version the phone saw, and its whole list of wristbands, a fixed number sent with its entry. */
 export function checkInInput(body:unknown) {
@@ -50,7 +51,7 @@ export async function checkIn(client:pg.PoolClient,phone:Phone,target:WriteTarge
     return {...old,wristband:wristband as number};
   });
   const runners=await annotateRunners(client,phone.dayId,target.event,input,kept,id,previous);
-  await publishPart(client,phone,await readRace(client,phone.dayId,id),'runners',runners);
+  await publishPart(client,phone,target.stored,'runners',runners);
   await dropFromOrder(client,target.race,runners);
 }
 /** A final's line-up as entries, a child finalist or a relay team: a seeded child never yet checked in is named by their heat wristband. */
@@ -67,7 +68,7 @@ export function absentInput(body:unknown) {
 /** A final's Here / Absent: those Here are the runner list, those Absent are marked so, and everyone else is not marked yet. */
 export async function markAbsent(client:pg.PoolClient,phone:Phone,target:WriteTarget,{raceId,here,absent}:AbsentInput) {
   if(raceId===null || target.race.kind!=='final') throw new Refusal(409,'Only a final has Here / Absent');
-  const race=await readRace(client,phone.dayId,raceId),final=race.final!,previous=race.parts.runners.value||[];
+  const race=target.stored,final=race.final!,previous=race.parts.runners.value||[];
   const lineup=finalLineup(final);
   if([...here,...absent].some(id=>!lineup.some(runner=>runner.id===id))) throw new Refusal(400,'Choose a runner from this final');
   const runners=lineup.filter(runner=>here.includes(runner.id)).map(runner=>previous.find(current=>current.id===runner.id)||runner);
@@ -92,14 +93,14 @@ export const addRunnerInput=(body:unknown)=>finalChangeInput(body,'Open the fina
  * "+ Runner": any wristband joins an individual final while a place is free (`placeFree`), Here at once, so it is the
  * final's added entry ("Added"). The reason is kept as an audit note on that entry.
  */
-export async function addRunner(client:pg.PoolClient,phone:Phone,{event,race}:WriteTarget,{wristband,kept,reason:sent}:AddRunnerInput) {
+export async function addRunner(client:pg.PoolClient,phone:Phone,{event,race,stored}:WriteTarget,{wristband,kept,reason:sent}:AddRunnerInput) {
   if(race.kind!=='final' || event.relay) throw new Refusal(409,'Only a final\'s start line adds a runner this way');
   const final=race.final!,name=raceName(race);
   if(final.entries.some(entry=>entry.wristband===wristband)) throw new Refusal(409,alreadyInRaceLine(wristband));
   const reason=requireFinalChange(final,sent,true);
   // A final's runners all ran in its heats, so "already ran in this event" does not apply.
   const [runner]=await annotateRunners(client,phone.dayId,event,[{id:randomUUID(),wristband}],kept,race.id,[],true);
-  await publishPart(client,phone,await readRace(client,phone.dayId,race.id),'runners',[...race.parts.runners.value||[],runner]);
+  await publishPart(client,phone,stored,'runners',[...race.parts.runners.value||[],runner]);
   await writeChangeNote(client,phone,event.id,'add-runner',`added ${wristband} to the ${name}`,reason,[{raceId:race.id,entryId:runner.id}]);
 }
 export type ReplaceInput=ReturnType<typeof replaceInput>;
@@ -118,7 +119,7 @@ export function replaceInput(body:unknown) {
 export async function replaceRunner(client:pg.PoolClient,phone:Phone,target:WriteTarget,{raceId,finalEntryId,wristband,kept,reason:sent}:ReplaceInput) {
   if(raceId===null || target.race.kind!=='final' || target.event.relay) throw new Refusal(409,'Only a final has a replace');
   // The line-up as the start line shows it, so the phone and the server read the same rows.
-  const race=await readRace(client,phone.dayId,raceId),lineup=target.race.final!.entries,previous=runnersOf(race.parts.runners.value);
+  const race=target.stored,lineup=target.race.final!.entries,previous=runnersOf(race.parts.runners.value);
   const old=lineup.find(entry=>entry.finalEntryId===finalEntryId);
   if(!old) throw new Refusal(400,'Choose a runner from this final');
   if(finalMark(old,previous)==='absent') throw new Refusal(409,`${old.wristband} is Absent`);
@@ -179,7 +180,7 @@ export async function writeOrder(client:pg.PoolClient,phone:Phone,target:WriteTa
   if(!target.event.relay && addedTeams.length) throw new Refusal(409,'Only a relay has teams');
   // A final's runners and teams change at its start line, never at the finish.
   if(target.race.kind==='final' && (added.length || addedTeams.length)) throw new Refusal(409,target.event.relay?'Add a team to the Final at the start line':'Add a runner to the Final at the start line');
-  const previous=target.race.parts.runners.value||[],race=await readRace(client,phone.dayId,raceId);
+  const previous=target.race.parts.runners.value||[],race=target.stored;
   const already=added.find(number=>runnersOf(previous).some(runner=>runner.wristband===number));
   if(already!==undefined) throw new Refusal(400,alreadyInRaceLine(already));
   const teams=addedTeams.length?(await readTeamLists(client,phone.dayId)).get(target.event.id)!.teams:[];
@@ -226,7 +227,7 @@ export async function writeTimes(client:pg.PoolClient,phone:Phone,target:WriteTa
   if(unplaced>=0) throw new Refusal(409,`This race has ${limit} ${limit===1?'runner':'runners'} - add the runner at the finish first`);
   refuseImpossibleTimes(places,stored?.places,target.event.name);
   const wrong=wrongTimes(places,target.event.name).map(item=>item.index),accepted=stored?.acceptedByLead && JSON.stringify(stored.places)===JSON.stringify(places);
-  await publishPart(client,phone,await readRace(client,phone.dayId,raceId),'times',{places,outOfOrder:timesOutOfOrder(places),keptWrong:wrong.filter(index=>keptWrong.includes(index)),...(accepted?{acceptedByLead:true}:{})});
+  await publishPart(client,phone,target.stored,'times',{places,outOfOrder:timesOutOfOrder(places),keptWrong:wrong.filter(index=>keptWrong.includes(index)),...(accepted?{acceptedByLead:true}:{})});
 }
 /**
  * A team added at the finish ("+ Team not on the list"): a copy of its four children and their kept warnings, each
@@ -243,9 +244,8 @@ function addedAtFinish(teams:readonly RelayTeam[],teamId:string):TeamEntry {
  * race whose steps were already all done.
  */
 export async function saveIfDone(client:pg.PoolClient,phone:Phone,raceId:string) {
-  const race=await readRace(client,phone.dayId,raceId);
+  const {race,done}=await readRaceMarked(client,phone.dayId,raceId);
   if(raceStatus(race)!=='in progress') return false;
-  const done=(await client.query('SELECT p.part,s.name FROM race_parts p LEFT JOIN sign_ins s ON s.id=p.done_by WHERE p.race_id=$1 AND p.done_at IS NOT NULL',[raceId])).rows as Array<{part:RacePartName;name:string|null}>;
   if(stepsOf(race).every(step=>done.some(row=>row.part===stepParts[step])) && !stepBlocker(race,race.event.relay)) {
     await saveRace(client,phone,race,step=>done.find(row=>row.part===stepParts[step])?.name??null);
     return true;
@@ -255,11 +255,12 @@ export async function saveIfDone(client:pg.PoolClient,phone:Phone,raceId:string)
 /** Saves a race: its saved mark (who saved it, and when), and a history row per part naming who marked its step done. */
 async function saveRace(client:pg.PoolClient,phone:Phone,race:Pick<RaceRead,'id'|'parts'>,doneBy:(step:Step)=>string|null) {
   const runners=JSON.stringify(race.parts.runners.value||[]);
-  await client.query("UPDATE races SET state='saved',saved_at=clock_timestamp(),saved_by=$2 WHERE id=$1",[race.id,phone.name]);
-  for(const step of steps) {
-    const part=stepParts[step],{version,value}=race.parts[part];
-    await client.query('INSERT INTO race_part_history(race_id,part,version,value,runners,held_by) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(race_id,part,version) DO UPDATE SET held_by=EXCLUDED.held_by,saved_at=coalesce(race_part_history.saved_at,EXCLUDED.saved_at)',[race.id,part,version,JSON.stringify(value),runners,doneBy(step)]);
-  }
+  // One round trip: the saved mark and the three history rows together.
+  const rows=steps.map((_step,index)=>`($1,$${index*4+4},$${index*4+5},$${index*4+6},$2::jsonb,$${index*4+7})`);
+  const values=steps.flatMap(step=>{const part=stepParts[step],{version,value}=race.parts[part];return [part,version,JSON.stringify(value),doneBy(step)];});
+  await client.query(`WITH saved AS (UPDATE races SET state='saved',saved_at=clock_timestamp(),saved_by=$3 WHERE id=$1)
+    INSERT INTO race_part_history(race_id,part,version,value,runners,held_by) VALUES ${rows.join(',')}
+    ON CONFLICT(race_id,part,version) DO UPDATE SET held_by=EXCLUDED.held_by,saved_at=coalesce(race_part_history.saved_at,EXCLUDED.saved_at)`,[race.id,runners,phone.name,...values]);
 }
 /** The race and part version a write was made on: null and 0 for the empty next race. */
 function seenRace(body:{raceId?:unknown;version?:unknown},message:string) {

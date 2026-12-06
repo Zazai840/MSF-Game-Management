@@ -6,7 +6,7 @@ import { actions,Refusal,signedOut } from '../access/permissions.js';
 import type { Phone } from '../../shared/domain.js';
 import { changesFrame } from '../../shared/live.js';
 import type { RacesRead } from '../../shared/race-flow.js';
-import { raceFlowRead,racesRead } from '../races/race-flow.js';
+import { raceFlowFor,racesRead } from '../races/race-flow.js';
 import { readJumping } from '../jumping/tries.js';
 import { resultsSnapshot } from '../results/read.js';
 import { changesSoFar,onDayChange } from './changes.js';
@@ -66,12 +66,12 @@ export function liveRoutes(app:FastifyInstance,pool:pg.Pool,settings:StreamSetti
     if(changesSoFar()!==before) void changed();
   }
   // The races list is the same for every phone of the day, so its streams share one read per change: the read begun since the latest change.
-  function sharedReads<T>(readDay:(db:pg.PoolClient,dayId:string)=>Promise<T>) {
+  function sharedReads<T>(readDay:(db:pg.PoolClient,dayId:string,revision:number)=>Promise<T>) {
     const reads=new Map<string,{at:number;read:Promise<T>}>();
     return (dayId:string)=>{
       const at=changesSoFar();let held=reads.get(dayId);
       if(held?.at!==at) {
-        const read=resultsSnapshot(pool,dayId,db=>readDay(db,dayId));
+        const read=resultsSnapshot(pool,dayId,(db,revision)=>readDay(db,dayId,revision));
         reads.set(dayId,held={at,read});
         read.catch(()=>{if(reads.get(dayId)?.read===read) reads.delete(dayId);});
       }
@@ -88,10 +88,7 @@ export function liveRoutes(app:FastifyInstance,pool:pg.Pool,settings:StreamSetti
   action('GET','/api/live/races/:raceId','Volunteer',(request,reply,phone)=>{
     const raceId=(request.params as {raceId:string}).raceId;
     // A sign-out wakes the streams, so a signed-out phone's stream ends and its reconnect is told why.
-    return stream(reply,phone.dayId,()=>resultsSnapshot(pool,phone.dayId,async db=>{
-      if(!(await db.query('SELECT 1 FROM sign_ins WHERE id=$1 AND NOT signed_out',[phone.id])).rowCount) throw signedOut();
-      return raceFlowRead(db,phone,raceId);
-    }));
+    return stream(reply,phone.dayId,()=>raceFlowFor(pool,phone,raceId,true));
   });
   action('GET','/api/live/jumping/:code','Volunteer',(request,reply,phone)=>{
     const code=(request.params as {code:string}).code;
