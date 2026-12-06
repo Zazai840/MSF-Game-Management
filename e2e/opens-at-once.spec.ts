@@ -100,3 +100,48 @@ test('opening the app starts the races stream beside the home read, not after it
   await expect(page.getByText('Connection lost - trying again',{exact:true})).toHaveCount(0);
   expect(streams).toBe(1);
 });
+
+test('a remembered race stays shown with a connection note when its stream cannot be reached',async({openPhone,request})=>{
+  const code=await ownCode(),name=ownName('Race no stream');
+  await ownEvent(request,code,name,'Girl Cubs','timed');
+  const {page,token}=await openPhone(ownName('Race no stream Finish'),{job:'finish'});
+  await writeCheckIn(request,token,code,[2971]);
+  const runners=page.getByRole('list',{name:'Runners not yet placed'}).getByRole('button');
+  await openRace(page,name);
+  await expect(runners).toHaveText(['2971']);
+  await backToRaces(page);
+  await page.route('**/api/live/races/*',route=>route.abort('connectionfailed'));
+  await openRace(page,name);
+  await expect(runners).toHaveText(['2971']);
+  await expect(page.getByRole('status').filter({hasText:'Connection lost - trying again'})).toBeVisible();
+  await expect(page.getByRole('status').filter({hasText:'Opening…'})).toHaveCount(0);
+});
+
+test('a stream opened early that no screen takes is closed after its keep time',async({openPhone})=>{
+  const {page}=await openPhone(ownName('Untaken stream'));
+  // No job chosen: the job choice shows, so Races never reads the stream the app opened beside home.
+  await page.evaluate(()=>localStorage.removeItem('msf:role'));
+  await page.clock.install();
+  const streamed=page.waitForRequest(request=>racesListStream(request.url()),{timeout:3000});
+  const closed=page.waitForEvent('requestfailed',request=>racesListStream(request.url()),{timeout:5000});
+  await page.reload();
+  await streamed;
+  await expect(page.getByRole('heading',{name:"What's your job today?",exact:true})).toBeVisible();
+  await page.clock.runFor(9000);
+  await closed;
+});
+
+test('a stream opened early that fails is replaced by a normal connect, and Races still fills in',async({openPhone,request})=>{
+  const code=await ownCode(),name=ownName('Early stream fails');
+  await ownEvent(request,code,name,'Girl Cubs','timed');
+  const {page,token}=await openPhone(ownName('Early stream fails lead'),{lead:true});
+  await writeCheckIn(request,token,code,[2981]);
+  let streams=0,failed=0;
+  await page.route(racesListStream,route=>{if(++streams===1) {failed++;return route.abort('connectionfailed');}return route.continue();});
+  // The page clock is stopped, so the stream's own 1 s retry cannot fire: only the connect made at once can fill Races in.
+  await page.clock.install();
+  await page.reload();
+  await expect(page.getByRole('article',{name:`${name} · Girl Cubs`,exact:true})).toBeVisible();
+  expect(failed).toBe(1);
+  expect(streams).toBe(2);
+});
