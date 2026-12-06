@@ -138,8 +138,9 @@ test('a stream opened early that fails is replaced by a normal connect, and Race
   await writeCheckIn(request,token,code,[2981]);
   let streams=0,failed=0;
   await page.route(racesListStream,route=>{if(++streams===1) {failed++;return route.abort('connectionfailed');}return route.continue();});
-  // The page clock is stopped, so the stream's own 1 s retry cannot fire: only the connect made at once can fill Races in.
+  // Playwright's install() leaves time running, so the clock is paused too: the stream's own 1 s retry cannot fire and only the connect made at once can fill Races in.
   await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+60000));
   await page.reload();
   await expect(page.getByRole('article',{name:`${name} · Girl Cubs`,exact:true})).toBeVisible();
   expect(failed).toBe(1);
