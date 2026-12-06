@@ -22,7 +22,7 @@ import { JobCard,JobChoice,LeadCode,RoleSheet } from './races/RoleSheet.js';
 const Lead = lazy(()=>import('./lead/Lead.js').catch(()=>{reloadApp();return new Promise<never>(()=>{});}));
 /** `role`: the role the server last heard from this phone today, or null. */
 /** The lead screens that are about running events only: the jumping zone has no such screen. */
-const runningOnly=new Set<View['kind']>(['race-page','tie','confirm-the-medals','stage','runner','race-action','correction','events','rename-event','new-event']);
+const runningOnly=new Set<View['kind']>(['race-page','tie','confirm-the-medals','stage','runner','race-action','correction','new-event']);
 interface HomeRead { phone:Phone; needsYou?:number; actionRequired?:number; role:Job|null }
 /** The address showing now: its path and query. */
 const address=()=>location.pathname+location.search;

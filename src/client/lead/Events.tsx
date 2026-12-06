@@ -1,10 +1,10 @@
-import { useId,useState } from 'react';
-import { eventTitle,eventTypeNames,formats,sections,type DayEvent,type DayRead,type SetupEvent } from '../../shared/day.js';
+import { useContext,useId,useState } from 'react';
+import { eventTitle,eventTypeNames,formats,measureLines,sections,type DayEvent,type DayRead,type SetupEvent } from '../../shared/day.js';
 import { andList } from '../../shared/race-flow.js';
 import { toastLine,type ToastSave } from '../../shared/toast-lines.js';
 import { api } from '../api.js';
 import { useToast } from '../races/Toast.js';
-import { Callout,DockedFooter,ErrorCallout,Icon,Sheet } from '../races/parts.js';
+import { Callout,DockedFooter,ErrorCallout,Icon,Sheet,ZoneContext } from '../races/parts.js';
 import { LeadHeader } from './LeadHeader.js';
 import { PullToRefresh } from '../races/PullToRefresh.js';
 import { UpdatedAt } from '../races/UpdatedAt.js';
@@ -39,6 +39,8 @@ export function Events({view,day,updated,error,onRefresh,onOpen,onBack,onSaved}:
 
 function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|null;updated:string;error:unknown;onRefresh:()=>Promise<void>;onOpen:(view:View)=>void;onSaved:()=>Promise<void>}) {
   const {busy,save}=useSave(onSaved);
+  // The jumping zone lists its own events: no format (they have no heats or final) and no adding.
+  const jumping=useContext(ZoneContext)==='jumping';
   const [openId,setOpenId]=useState<DayEvent['id']|null>(null);
   const [allTo,setAllTo]=useState<DayEvent['format']|null>(null);
   const [formatId,setFormatId]=useState<DayEvent['id']|null>(null);
@@ -65,13 +67,13 @@ function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|nul
     {day && <ul className="rz-list" aria-label="Events">{day.events.map(event=><li key={event.id} className="rz-eventrow">
       <button type="button" className="rz-listrow rz-eventrow__row" onClick={()=>{setRefused(null);setOpenId(event.id);}}>
         <span className="rz-listrow__main"><span className="rz-listrow__label">{eventTitle(event)}</span>
-          <span className="rz-listrow__meta">{event.code} · {eventTypeNames[event.type]}{!event.enabled && ' · Switched off'}</span></span>
+          <span className="rz-listrow__meta">{event.code} · {jumping?measureLines[event.measure]:eventTypeNames[event.type]}{!event.enabled && ' · Switched off'}</span></span>
         <Icon name="chevron-right" className="rz-icon--bold"/></button>
-      <button type="button" className="rz-chip rz-eventrow__format" aria-label={`${formats[event.format]} · ${eventTitle(event)}`} onClick={()=>{setRefused(null);setFormatId(event.id);}}>
-        {event.formatLock && <Icon name="lock"/>}{formats[event.format]}{!event.formatLock && <Icon name="swap"/>}</button>
+      {!jumping && <button type="button" className="rz-chip rz-eventrow__format" aria-label={`${formats[event.format]} · ${eventTitle(event)}`} onClick={()=>{setRefused(null);setFormatId(event.id);}}>
+        {event.formatLock && <Icon name="lock"/>}{formats[event.format]}{!event.formatLock && <Icon name="swap"/>}</button>}
     </li>)}</ul>}
-    {day && (['timed','heats'] as const).map(format=>countFor(format).movable>0 && <button key={format} type="button" className="rz-btn rz-btn--block" onClick={()=>{setRefused(null);setAllTo(format);}}><Icon name="swap"/>Switch all to {format==='timed'?'Timed':'Heats'}</button>)}
-    <button type="button" className="rz-btn rz-btn--block" onClick={()=>onOpen({kind:'new-event'})}><Icon name="plus"/>Add an event</button>
+    {day && !jumping && (['timed','heats'] as const).map(format=>countFor(format).movable>0 && <button key={format} type="button" className="rz-btn rz-btn--block" onClick={()=>{setRefused(null);setAllTo(format);}}><Icon name="swap"/>Switch all to {format==='timed'?'Timed':'Heats'}</button>)}
+    {!jumping && <button type="button" className="rz-btn rz-btn--block" onClick={()=>onOpen({kind:'new-event'})}><Icon name="plus"/>Add an event</button>}
   </main><footer className="rz-footer"><UpdatedAt time={updated} onRefresh={()=>void onRefresh()}/></footer>
   {open && <Sheet title={eventTitle(open)} onClose={()=>setOpenId(null)}>
     {refused!==null && <ErrorCallout error={refused} action="save"/>}

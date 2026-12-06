@@ -119,14 +119,22 @@ test('a jumping lead\'s bar says Jumps, typed running addresses open Jumps, and 
   await expect(bar.getByRole('button',{name:'Jumps',exact:true})).toHaveAttribute('aria-current','page');
   await expect(bar.getByRole('button',{name:'Jumps',exact:true}).locator('svg.rz-icon')).toHaveCount(1);
   await page.screenshot({path:info.outputPath('jumps-bar.png')});
-  for(const address of ['/results/R1/races/x','/results/R1/confirm-the-medals','/results/R1/ties/x','/day/events','/day/events/new']) {
+  for(const address of ['/results/R1/races/x','/results/R1/confirm-the-medals','/results/R1/ties/x','/day/events/new']) {
     await page.goto(address);
     await expect(jumpingCards(page)).toHaveCount(12);
     await expect(bar.getByRole('button',{name:'Jumps',exact:true})).toHaveAttribute('aria-current','page');
   }
   await openLeadsBarTab(page,'Day setup');
   await expect(page.getByRole('heading',{level:1,name:'Day setup'})).toBeVisible();
-  await expect(page.getByRole('button',{name:/^Events/})).toHaveCount(0);
+  // Events lists the jumping zone's 12 events only: no running event, no format chip, no Add an event.
+  await press(page.getByRole('button',{name:/^Events/}));
+  await expect(page.getByRole('heading',{level:1,name:'Events',exact:true})).toBeVisible();
+  await expect(page.getByRole('list',{name:'Events'}).getByRole('listitem')).toHaveCount(12);
+  await expect(page.getByRole('list',{name:'Events'}).getByText('J1 · Number of jumps',{exact:false})).toBeVisible();
+  await expect(page.getByRole('button',{name:/Timed|Heats then final/})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Add an event'})).toHaveCount(0);
+  await page.screenshot({path:info.outputPath('jumps-events.png')});
+  await page.goBack();
   await expect(page.getByRole('button',{name:/^This day/})).toBeVisible();
   await page.screenshot({path:info.outputPath('jumps-day-setup.png')});
   // The running zone keeps its Races tab and Events row.
