@@ -30,3 +30,5 @@ export function serverTiming(app:FastifyInstance) {
     return payload;
   });
 }
+/** Runs `run` outside the request's timing: a change told to the open streams makes their reads, which are not the tap's own queries. */
+export const outsideRequest=(run:()=>void)=>current.exit(run);

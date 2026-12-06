@@ -30,6 +30,7 @@ import { publishPart } from './versions.js';
  * it: "Heat 1 has a time to check first".
  */
 async function finalReason(db:Database,dayId:string,code:string,own:readonly StoredRace[],read=readEventResults):Promise<FinalReason|null> {
+  // A write reads the event as it stands under the lock; only a read may use the results kept for the revision.
   const {results}=await read(db,dayId,code),item=results.heatsCheckSheet?.mustSettleFirst[0];
   if(!item) return null;
   const tied=results.ties.find(tie=>tie.id===item.tieId)?.entries??[],raceId=item.raceId??tied[0]!.raceId;
@@ -40,9 +41,9 @@ async function finalReason(db:Database,dayId:string,code:string,own:readonly Sto
 }
 /** The event's medals are decided (by its final, or without one): no final can be made. Heats complete alone still waits for its final. */
 const pastHeats=(eventId:string,stages:readonly CompletedStage[])=>stages.some(item=>item.eventId===eventId && item.stage!=='heats');
-/** Each switched-on event (with `switchedOff`, every event) as an event group, its races in order (heats, then the final). */
 /** An event's results as the day stands, shared by every read at the same revision: each phone's read of a race would otherwise rebuild them. */
 const keptEventResults=(db:Database,dayId:string,code:string)=>atRevision(db,dayId,`event:${code}`,()=>readEventResults(db,dayId,code));
+/** Each switched-on event (with `switchedOff`, every event) as an event group, its races in order (heats, then the final). */
 export async function readGroups(db:Database,dayId:string,only?:string,switchedOff=false):Promise<RaceGroup[]> {
   const events=(await readEvents(db,!switchedOff,dayId)).filter(event=>!only || event.id===only);
   // One event's page reads only that event's races.
@@ -68,11 +69,11 @@ export async function readGroups(db:Database,dayId:string,only?:string,switchedO
   }
   return groups;
 }
-export async function racesRead(db:Database,dayId:string,revision?:number):Promise<RacesRead> {
-  return {revision:revision??await dayRevision(db,dayId),groups:await readGroups(db,dayId)};
+export async function racesRead(db:Database,dayId:string,revision:number):Promise<RacesRead> {
+  return {revision:revision,groups:await readGroups(db,dayId)};
 }
 /** A race as every phone reads it: the same for all of them, so one read serves each phone watching it (`sharedRaceRead`). */
-export async function raceFlowRead(db:Database,dayId:string,raceId:string,revision?:number):Promise<RaceFlowRead> {
+export async function raceFlowRead(db:Database,dayId:string,raceId:string,revision:number):Promise<RaceFlowRead> {
   const race=await readRace(db,dayId,raceId);
   const gone=raceRefusal(race,'open');
   if(gone) throw new Refusal(404,gone);
@@ -82,7 +83,7 @@ export async function raceFlowRead(db:Database,dayId:string,raceId:string,revisi
   const teams=race.event.relay?await relayLists(db,dayId,race.event.id):{};
   // A final with a seed free offers its next call-up to every phone: the Runners step shows it to the Start line and the lead.
   const next=race.kind==='final' && !race.stageComplete?openCallUp((await keptEventResults(db,dayId,race.event.code)).results.finalResults):null;
-  return {revision:revision??await dayRevision(db,dayId),group,race:jobRace(race),steps:group.races.find(item=>item.id===race.id)!.steps,...teams,
+  return {revision:revision,group,race:jobRace(race),steps:group.races.find(item=>item.id===race.id)!.steps,...teams,
     ...(next?{callUp:{entryId:next.entryId,who:resultName(next),position:next.position!}}:{})};
 }
 const sharedRaces=new Map<string,{at:number;read:Promise<RaceFlowRead>}>();
@@ -110,7 +111,7 @@ export async function raceFlowFor(pool:pg.Pool,phone:Phone,raceId:string,fresh=f
   if(!fresh && phone.level!=='Lead') return shared;
   const asked=pool.query(`SELECT s.level,(SELECT coalesce(json_agg(json_build_object('name',n.name,'role',n.reported_role) ORDER BY n.name),'[]'::json) FROM sign_ins n WHERE s.level='Lead' AND n.day_id=s.day_id AND NOT n.signed_out AND n.reported_role=ANY($2)) AS people FROM sign_ins s WHERE s.id=$1 AND NOT s.signed_out`,[phone.id,Object.keys(roleSteps)]);
   asked.catch(()=>{});
-  // The race's own refusal (a new day, a removed race) comes first, as it did when the sign-in was checked inside the read.
+  // The race's own refusal (a new day, a removed race) is told before a sign-out: a signed-out phone's reconnect is refused at the door anyway.
   const read=await shared,row=(await asked).rows[0] as {level:string;people:Array<{name:string;role:keyof typeof roleSteps}>}|undefined;
   if(!row) throw signedOut();
   if(row.level!=='Lead') return read;
@@ -118,7 +119,6 @@ export async function raceFlowFor(pool:pg.Pool,phone:Phone,raceId:string,fresh=f
   for(const {name,role} of row.people) (inRole[roleSteps[role]]??=[]).push(name);
   return {...read,inRole};
 }
-const dayRevision=async(db:Database,dayId:string)=>Number((await db.query('SELECT revision FROM olympics_days WHERE id=$1',[dayId])).rows[0].revision);
 /**
  * The race a flow write is made on, as it stands under the day lock: refused when a lead deleted it, its stage is
  * complete, or it is saved. Nobody holds a step: anyone may write it at the version they saw.

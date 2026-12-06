@@ -1,5 +1,9 @@
 import { afterEach,expect,test } from 'vitest';
-import type { FastifyInstance } from 'fastify';
+import Fastify,{ type FastifyInstance } from 'fastify';
+import pg from 'pg';
+import { randomUUID } from 'node:crypto';
+import { dayChanged,onDayChange } from '../src/server/live/changes.js';
+import { countQueries,serverTiming } from '../src/server/timing.js';
 import { createApp } from '../src/server/app.js';
 import { isRunner } from '../src/shared/races.js';
 import type { RaceFlowRead } from '../src/shared/race-flow.js';
@@ -48,13 +52,34 @@ test('a second phone reading a race the first phone just wrote costs only its ow
   expect(queriesOf(second)).toBe(1);
   expect(second.json()).toEqual(done[2].json());
 });
-test('a read shared between phones never shows a race older than the last change: the next write is seen by the next read',async()=>{
+// The rule: a read shared since the latest change shows every committed change. It holds because the change count is read
+// before the read's snapshot opens, and a write raises the count only after it commits, so a read that starts at the
+// current count cannot have missed a commit. Argued from that order, for one server instance; this checks one example of it.
+test('the next read after another phone\'s write shows that write, not the read shared before it',async()=>{
   const {sam,tom}=await start();
   const made=(await (await call(sam,'/api/races',{eventCode:'R4',kind:'heat',number:1})).json()) as RaceFlowRead,id=made.race.id;
   expect(((await call(tom,`/api/races/${id}`)).json() as RaceFlowRead).race.parts.runners.value).toEqual([]);
   await call(sam,`/api/races/${id}/check-in`,{raceId:id,version:made.race.parts.runners.version,runners:[{wristband:7}],keptWarnings:[7]});
   const after=(await call(tom,`/api/races/${id}`)).json() as RaceFlowRead;
   expect(after.race.parts.runners.value!.filter(isRunner).map(runner=>runner.wristband)).toEqual([7]);
+});
+test('the queries an open stream makes after a tap are not counted in the tap\'s own Server-Timing',async()=>{
+  const pool=new pg.Pool({connectionString:process.env.TEST_DATABASE_URL});
+  countQueries(pool);
+  const timed=Fastify();
+  serverTiming(timed);
+  const day=randomUUID();
+  timed.get('/tap',async()=>{
+    await pool.query('SELECT 1');
+    let streamRead:Promise<unknown>=Promise.resolve();
+    onDayChange(day,()=>{streamRead=pool.query('SELECT 2');});
+    dayChanged(day);
+    await streamRead;
+    return {ok:true};
+  });
+  try {
+    expect(queriesOf(await timed.inject({url:'/tap'}))).toBe(1);
+  } finally {await timed.close();await pool.end();}
 });
 test('a lead reading a shared race gets the race and the people in each role for one more query',async()=>{
   const {sam,lena}=await start();

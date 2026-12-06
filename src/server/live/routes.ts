@@ -44,7 +44,6 @@ export function liveRoutes(app:FastifyInstance,pool:pg.Pool,settings:StreamSetti
     // Every snapshot carries the build id, so a phone on another build reloads.
     const send=(snapshot:object)=>write(`data: ${JSON.stringify({...snapshot,build:settings.buildId})}\n\n`);
     send(sent);
-    // shortcut: every race's stream reads its own snapshot per change (the races list's share one); share those too if Postgres load shows it.
     let reading=false,again=false;
     async function changed() {
       if(reading) {again=true;return;}
