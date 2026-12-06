@@ -90,7 +90,7 @@ for(const oldResponse of ['success','removed'] as const) test(`a delayed old ${o
   await asOwner(page);await exportDay(page);
   let release!:()=>void,seen!:()=>void,delivered!:()=>void;
   const held=new Promise<void>(resolve=>{release=resolve;}),captured=new Promise<void>(resolve=>{seen=resolve;}),done=new Promise<void>(resolve=>{delivered=resolve;});let first=true;
-  await page.route('**/api/home',async route=>{
+  await page.route('**/api/home*',async route=>{
     if(!first) {await route.continue();return;}first=false;
     const response=await route.fetch();seen();await held;
     if(oldResponse==='success') await route.fulfill({response});
@@ -129,7 +129,7 @@ test('an actual old removed-phone 401 cannot sign out a newly signed-in phone',a
   await page.request.post(`/api/day/phones/${phone.id}/remove`,{headers:headers(),data:{}});
   let release!:()=>void,seen!:()=>void,delivered!:()=>void;
   const held=new Promise<void>(resolve=>{release=resolve;}),captured=new Promise<void>(resolve=>{seen=resolve;}),done=new Promise<void>(resolve=>{delivered=resolve;});let first=true;
-  await page.route('**/api/home',async route=>{if(!first){await route.continue();return;}first=false;const response=await route.fetch();expect(response.status()).toBe(401);seen();await held;await route.fulfill({response});delivered();});
+  await page.route('**/api/home*',async route=>{if(!first){await route.continue();return;}first=false;const response=await route.fetch();expect(response.status()).toBe(401);seen();await held;await route.fulfill({response});delivered();});
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await captured;
   // Removed means signed out: the next read sends the phone back to Join, which keeps its profile.
   await pullToRefresh(page);
@@ -153,7 +153,7 @@ test('a lost reply from Start new day keeps the retained phone safe from a previ
   await asOwner(page);await exportDay(page);
   let release!:()=>void,seen!:()=>void,delivered!:()=>void;
   const held=new Promise<void>(resolve=>{release=resolve;}),captured=new Promise<void>(resolve=>{seen=resolve;}),done=new Promise<void>(resolve=>{delivered=resolve;});let first=true;
-  await page.route('**/api/home',async route=>{if(!first){await route.continue();return;}first=false;await route.fetch();seen();await held;await route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({message:'Please sign in again'})});delivered();});
+  await page.route('**/api/home*',async route=>{if(!first){await route.continue();return;}first=false;await route.fetch();seen();await held;await route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({message:'Please sign in again'})});delivered();});
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await captured;
   await page.route('**/api/day/start-new',async route=>{const response=await route.fetch();expect(response.ok()).toBe(true);await route.abort('failed');});
   await typeNewDay(page);await press(page.getByRole('button',{name:'Start a new day',exact:true}));await expect(page.getByRole('alert')).toBeVisible();
@@ -164,7 +164,7 @@ test('a lost reply from Start new day keeps the retained phone safe from a previ
 test('polling started while reset is pending cannot authenticate into the old day and later eject the retained phone',async({page})=>{
   await asOwner(page);await exportDay(page);
   let release!:()=>void,seen!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;}),captured=new Promise<void>(resolve=>{seen=resolve;});let committed=false,pendingReads=0;
-  await page.route('**/api/home',async route=>{if(!committed) pendingReads++;await route.continue();});
+  await page.route('**/api/home*',async route=>{if(!committed) pendingReads++;await route.continue();});
   await page.route('**/api/day/start-new',async route=>{seen();await held;const response=await route.fetch();expect(response.ok()).toBe(true);committed=true;await route.fulfill({response});});
   await typeNewDay(page);await press(page.getByRole('button',{name:'Start a new day',exact:true}));await captured;
   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
