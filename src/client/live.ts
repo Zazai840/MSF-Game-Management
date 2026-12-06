@@ -10,6 +10,32 @@ const silence=()=>30_000+Math.random()*15_000;
 
 /** The races list stream. It asks for changes frames: a page still on an older build does not, so it gets whole lists. */
 export const racesLive='live/races?changes=1';
+/** A stream opened before its screen mounted (`warmLive`), kept this long for that screen to take it. */
+const warmFor=8000;
+const warm=new Map<string,{opened:Promise<Response>;timer:number;drop:()=>void}>();
+/**
+ * Opens a live stream now, so the app's first read of it goes out beside `home` and not after it: the screen that reads
+ * `path` takes it in place of opening its own. One nobody takes within `warmFor` (the phone has no job yet, another screen
+ * opened) is closed; asking again for a path already warm changes nothing.
+ */
+export function warmLive(path:string) {
+  if(warm.has(path)) return;
+  const controller=new AbortController(),opened=apiResponse(path,undefined,controller.signal);
+  const drop=()=>{clearTimeout(entry.timer);controller.abort();if(warm.get(path)===entry) warm.delete(path);};
+  const entry={opened,timer:window.setTimeout(drop,warmFor),drop};
+  opened.catch(()=>{});
+  warm.set(path,entry);
+}
+/** The warm stream for `path`, if any, now the caller's: it closes with `signal`. A failed one is the caller's to replace. */
+function takeWarm(path:string,signal:AbortSignal) {
+  const held=warm.get(path);
+  if(!held) return null;
+  warm.delete(path);
+  // Taken: the timer must not close the stream now being read.
+  clearTimeout(held.timer);
+  signal.addEventListener('abort',held.drop);
+  return held.opened;
+}
 /**
  * Reads a live stream (`live/...`, read with fetch so the bearer token goes with it) and holds its newest snapshot,
  * ignoring any older than the one held; a changes frame (the races list's) is applied to it by `afterFrame`, and one it
@@ -18,13 +44,15 @@ export const racesLive='live/races?changes=1';
  * is visible, and starts again when the signal goes or comes back; every connect sends the whole snapshot first.
  * `offer` hands it a snapshot from elsewhere (a write's answer), kept by the same newest-wins rule; `refresh` starts
  * the stream again now (a pull down), which never clears the snapshot held.
- * With `remember`, it starts from what this path showed last (api.ts, lastSeen) while the stream connects; `arrived`
- * is when the snapshot shown came in ("10:42:05").
+ * With `remember`, it starts from what this path showed last (api.ts, lastSeen) while the stream connects (a race and the
+ * races list use it: a screen seen before opens at once); `arrived`
+ * is when the snapshot shown came in ("10:42:05"). `live` is false while the snapshot shown is still the remembered one: it may
+ * be out of date (a race saved then undone since), so a decision about the race waits for the stream.
  */
 export function useLive<T extends {revision:number}>(path:string,{remember=false}:{remember?:boolean}={}) {
-  const [shown,setShown]=useState(()=>remember?lastSeen<T>(path)??null:null);
+  const [shown,setShown]=useState<{value:T;at:string;live:boolean}|null>(()=>{const seen=remember?lastSeen<T>(path):undefined;return seen?{...seen,live:false}:null;});
   const snapshot=shown?.value??null;
-  const setSnapshot=(value:T)=>{const at=clockWithSeconds(new Date());if(remember) keepSeen(path,value,at);setShown({value,at});};
+  const setSnapshot=(value:T)=>{const at=clockWithSeconds(new Date());if(remember) keepSeen(path,value,at);setShown({value,at,live:true});};
   const [error,setError]=useState(''),[gone,setGone]=useState(false);
   const held=useRef<T|null>(null);
   // A remembered snapshot on the screen counts as held: the note then says the connection is lost, not that nothing could be read.
@@ -53,7 +81,8 @@ export function useLive<T extends {revision:number}>(path:string,{remember=false
       const arm=()=>{clearTimeout(watchdog);watchdog=window.setTimeout(()=>mine.abort(),silence());};
       try {
         arm();
-        const reader=(await apiResponse(path,undefined,mine.signal)).body!.pipeThrough(new TextDecoderStream()).getReader();
+        const open=()=>apiResponse(path,undefined,mine.signal);
+        const reader=(await (takeWarm(path,mine.signal)?.catch(open)??open())).body!.pipeThrough(new TextDecoderStream()).getReader();
         // Connected again: the note goes even if nothing changed meanwhile.
         if(controller===mine) send({type:'opened'});
         let rest='';
@@ -95,7 +124,7 @@ export function useLive<T extends {revision:number}>(path:string,{remember=false
     };
   },[path]);
   const offer=(next:T)=>{if(newerSnapshot(held.current,next)) {held.current=next;setSnapshot(next);}};
-  return {snapshot,arrived:shown?.at??'',error,gone,offer,refresh:()=>restartNow.current()};
+  return {snapshot,live:shown?.live??false,arrived:shown?.at??'',error,gone,offer,refresh:()=>restartNow.current()};
 }
 /**
  * A lead screen's read of `path`, read again every 5 s while the page is visible (lead reads have no live stream): the

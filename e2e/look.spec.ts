@@ -175,8 +175,10 @@ test('each race-flow screen on a test build, from Races to every job\'s race and
   await backToRaces(page);
   // A lead: the race bar while the race opens, then the race's tabs.
   await becomeLead(page);
+  // Heat 2 has never been opened here: a race seen before now shows what it showed last, not this bar.
+  expect((await request.post('/api/races',{headers:{authorization:`Bearer ${token}`},data:{eventCode:code,kind:'heat',number:2}})).ok()).toBe(true);
   await page.route('**/api/live/races/**',()=>{});
-  await card.getByRole('button',{name:/^Heat 1[, ]/}).click();
+  await card.getByRole('button',{name:/^Heat 2[, ]/}).click();
   await expect(page.getByText('Opening…',{exact:true})).toBeVisible();
   await look('lead-race-opening');
   await page.unroute('**/api/live/races/**');
