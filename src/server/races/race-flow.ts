@@ -11,7 +11,8 @@ import { randomUUID } from 'node:crypto';
 import { writeChangeNote } from '../rulings/records.js';
 import { requireFinalChange } from '../rulings/validation.js';
 import { stageDone,stageForRace } from '../../shared/stage-lock.js';
-import { actions,Refusal } from '../access/permissions.js';
+import { actions,Refusal,signedOut } from '../access/permissions.js';
+import { changesSoFar } from '../live/changes.js';
 import { readEvents } from '../day/events.js';
 import { atRevision,readEventResults,resultsSnapshot } from '../results/read.js';
 import { changeStage,readCompletedStages } from '../rulings/stages.js';
@@ -28,8 +29,9 @@ import { publishPart } from './versions.js';
  * The first thing the heats check sheet (the one making the final runs) must settle before the final, as a lead reads
  * it: "Heat 1 has a time to check first".
  */
-async function finalReason(db:Database,dayId:string,code:string,own:readonly StoredRace[]):Promise<FinalReason|null> {
-  const {results}=await readEventResults(db,dayId,code),item=results.heatsCheckSheet?.mustSettleFirst[0];
+async function finalReason(db:Database,dayId:string,code:string,own:readonly StoredRace[],read=readEventResults):Promise<FinalReason|null> {
+  // A write reads the event as it stands under the lock; only a read may use the results kept for the revision.
+  const {results}=await read(db,dayId,code),item=results.heatsCheckSheet?.mustSettleFirst[0];
   if(!item) return null;
   const tied=results.ties.find(tie=>tie.id===item.tieId)?.entries??[],raceId=item.raceId??tied[0]!.raceId;
   const race=own.find(race=>race.id===raceId),name=race?raceName(race):'A heat';
@@ -39,6 +41,8 @@ async function finalReason(db:Database,dayId:string,code:string,own:readonly Sto
 }
 /** The event's medals are decided (by its final, or without one): no final can be made. Heats complete alone still waits for its final. */
 const pastHeats=(eventId:string,stages:readonly CompletedStage[])=>stages.some(item=>item.eventId===eventId && item.stage!=='heats');
+/** An event's results as the day stands, shared by every read at the same revision: each phone's read of a race would otherwise rebuild them. */
+const keptEventResults=(db:Database,dayId:string,code:string)=>atRevision(db,dayId,`event:${code}`,()=>readEventResults(db,dayId,code));
 /** Each switched-on event (with `switchedOff`, every event) as an event group, its races in order (heats, then the final). */
 export async function readGroups(db:Database,dayId:string,only?:string,switchedOff=false):Promise<RaceGroup[]> {
   const events=(await readEvents(db,!switchedOff,dayId)).filter(event=>!only || event.id===only);
@@ -61,15 +65,15 @@ export async function readGroups(db:Database,dayId:string,only?:string,switchedO
     // Results without a final never waits: the lead's call decides the medals at once.
     const stage=event.format==='timed'?'event' as const:own.some(race=>race.kind==='final')?'final' as const:null;
     const medalsWaiting=stage && own.length && !medalsDecided && own.every(race=>race.state==='saved')?{stage,since:own.map(race=>savedAt.get(race.id)??'').sort().at(-1)!}:null;
-    groups.push({event,races:summaries,nextHeat:last+1,finalAvailable,finalReason:finalAvailable?await finalReason(db,dayId,event.code,own):null,heatsOpen,medalsDecided,medalsWaiting});
+    groups.push({event,races:summaries,nextHeat:last+1,finalAvailable,finalReason:finalAvailable?await finalReason(db,dayId,event.code,own,keptEventResults):null,heatsOpen,medalsDecided,medalsWaiting});
   }
   return groups;
 }
-export async function racesRead(db:Database,dayId:string):Promise<RacesRead> {
-  return {revision:await dayRevision(db,dayId),groups:await readGroups(db,dayId)};
+export async function racesRead(db:Database,dayId:string,revision:number):Promise<RacesRead> {
+  return {revision:revision,groups:await readGroups(db,dayId)};
 }
-/** A race as that phone reads it. A lead's read also names the people in each step's role today (ADR 0007): no volunteer gets those names. */
-export async function raceFlowRead(db:Database,{id:phoneId,dayId}:Pick<Phone,'id'|'dayId'>,raceId:string):Promise<RaceFlowRead> {
+/** A race as every phone reads it: the same for all of them, so one read serves each phone watching it (`sharedRaceRead`). */
+export async function raceFlowRead(db:Database,dayId:string,raceId:string,revision:number):Promise<RaceFlowRead> {
   const race=await readRace(db,dayId,raceId);
   const gone=raceRefusal(race,'open');
   if(gone) throw new Refusal(404,gone);
@@ -78,20 +82,43 @@ export async function raceFlowRead(db:Database,{id:phoneId,dayId}:Pick<Phone,'id
   // A relay's start line shows its teams still to run and checks each typed leg against every switched-on relay's teams.
   const teams=race.event.relay?await relayLists(db,dayId,race.event.id):{};
   // A final with a seed free offers its next call-up to every phone: the Runners step shows it to the Start line and the lead.
-  const next=race.kind==='final' && !race.stageComplete?openCallUp((await atRevision(db,dayId,`event:${race.event.code}`,()=>readEventResults(db,dayId,race.event.code))).results.finalResults):null;
-  return {revision:await dayRevision(db,dayId),group,race:jobRace(race),steps:group.races.find(item=>item.id===race.id)!.steps,...teams,
-    ...(next?{callUp:{entryId:next.entryId,who:resultName(next),position:next.position!}}:{}),...await inRole(db,phoneId,dayId)};
+  const next=race.kind==='final' && !race.stageComplete?openCallUp((await keptEventResults(db,dayId,race.event.code)).results.finalResults):null;
+  return {revision:revision,group,race:jobRace(race),steps:group.races.find(item=>item.id===race.id)!.steps,...teams,
+    ...(next?{callUp:{entryId:next.entryId,who:resultName(next),position:next.position!}}:{})};
 }
-/** For a lead, the names of the signed-in people whose reported role is each step's, in name order; for anyone else, nothing. */
-async function inRole(db:Database,phoneId:string,dayId:string):Promise<Pick<RaceFlowRead,'inRole'>> {
-  // The level as it is now: a stream opened as a lead outlives a change of level.
-  if(!(await db.query("SELECT 1 FROM sign_ins WHERE id=$1 AND level='Lead' AND NOT signed_out",[phoneId])).rowCount) return {};
-  const names:NonNullable<RaceFlowRead['inRole']>={};
-  for(const row of (await db.query('SELECT name,reported_role FROM sign_ins WHERE day_id=$1 AND NOT signed_out AND reported_role=ANY($2) ORDER BY name',[dayId,Object.keys(roleSteps)])).rows)
-    (names[roleSteps[row.reported_role as keyof typeof roleSteps]]??=[]).push(row.name);
-  return {inRole:names};
+const sharedRaces=new Map<string,{at:number;read:Promise<RaceFlowRead>}>();
+/** The race read begun since the latest change of the day, shared by every phone and write answer that asks (as `sharedReads` does for the races list). */
+const sharedRaceRead=(pool:pg.Pool,dayId:string,raceId:string)=>{
+  const at=changesSoFar(),key=`${dayId}:${raceId}`;
+  let held=sharedRaces.get(key);
+  if(held?.at!==at) {
+    // Reads older than the latest change are never asked for again.
+    for(const [other,old] of sharedRaces) if(old.at!==at) sharedRaces.delete(other);
+    const read=resultsSnapshot(pool,dayId,(db,revision)=>raceFlowRead(db,dayId,raceId,revision));
+    sharedRaces.set(key,held={at,read});
+    read.catch(()=>{if(sharedRaces.get(key)?.read===read) sharedRaces.delete(key);});
+  }
+  return held.read;
+};
+/**
+ * A race as that phone reads it: the shared read, and for a lead the names of the signed-in people whose reported role is
+ * each step's, in name order (ADR 0007); no volunteer gets those names. `fresh` asks the database for the phone's level
+ * and sign-in (a stream opened as a lead outlives a change of level); a phone that has just been checked uses its own.
+ */
+export async function raceFlowFor(pool:pg.Pool,phone:Phone,raceId:string,fresh=false):Promise<RaceFlowRead> {
+  const shared=sharedRaceRead(pool,phone.dayId,raceId);
+  shared.catch(()=>{});
+  if(!fresh && phone.level!=='Lead') return shared;
+  const asked=pool.query(`SELECT s.level,(SELECT coalesce(json_agg(json_build_object('name',n.name,'role',n.reported_role) ORDER BY n.name),'[]'::json) FROM sign_ins n WHERE s.level='Lead' AND n.day_id=s.day_id AND NOT n.signed_out AND n.reported_role=ANY($2)) AS people FROM sign_ins s WHERE s.id=$1 AND NOT s.signed_out`,[phone.id,Object.keys(roleSteps)]);
+  asked.catch(()=>{});
+  // The race's own refusal (a new day, a removed race) is told before a sign-out: a signed-out phone's reconnect is refused at the door anyway.
+  const read=await shared,row=(await asked).rows[0] as {level:string;people:Array<{name:string;role:keyof typeof roleSteps}>}|undefined;
+  if(!row) throw signedOut();
+  if(row.level!=='Lead') return read;
+  const inRole:NonNullable<RaceFlowRead['inRole']>={};
+  for(const {name,role} of row.people) (inRole[roleSteps[role]]??=[]).push(name);
+  return {...read,inRole};
 }
-const dayRevision=async(db:Database,dayId:string)=>Number((await db.query('SELECT revision FROM olympics_days WHERE id=$1',[dayId])).rows[0].revision);
 /**
  * The race a flow write is made on, as it stands under the day lock: refused when a lead deleted it, its stage is
  * complete, or it is saved. Nobody holds a step: anyone may write it at the version they saw.
@@ -109,7 +136,7 @@ async function requireCurrent(client:pg.PoolClient,phone:Phone,raceId:string,par
     const by=(await client.query('SELECT s.id,s.name FROM race_parts p LEFT JOIN sign_ins s ON s.id=p.saved_by WHERE p.race_id=$1 AND p.part=$2',[raceId,part])).rows[0];
     throw new Refusal(409,by?.name && by.id!==phone.id?changedLine(by.name):'Not saved - check your entries and enter it again',{reason:'changed',by:by?.name??null});
   }
-  return {event:race.event,race:jobRace(race)};
+  return {event:race.event,race:jobRace(race),stored:race};
 }
 function requestedStep(request:FastifyRequest,race:Pick<StoredRace,'kind'>):Step {
   const step=(request.params as {step:string}).step as Step;
@@ -149,7 +176,7 @@ export async function addTeamToFinal(client:pg.PoolClient,phone:Phone,race:Store
  */
 export function raceFlowRoutes(app:FastifyInstance,pool:pg.Pool) {
   const action=actions(app,pool),raceId=(request:FastifyRequest)=>(request.params as {raceId:string}).raceId;
-  const read=(phone:Phone,id:string)=>resultsSnapshot(pool,phone.dayId,db=>raceFlowRead(db,phone,id));
+  const read=(phone:Phone,id:string)=>raceFlowFor(pool,phone,id);
   async function write(phone:Phone,id:string,change:(client:pg.PoolClient,unchanged:()=>void)=>Promise<string|void>) {
     const made=await raceChange(pool,phone,async(client,unchanged)=>{
       let quiet=false;
@@ -161,7 +188,7 @@ export function raceFlowRoutes(app:FastifyInstance,pool:pg.Pool) {
     });
     return read(phone,made||id);
   }
-  action('GET','/api/races','Volunteer',(_request,_reply,phone)=>resultsSnapshot(pool,phone.dayId,db=>racesRead(db,phone.dayId)));
+  action('GET','/api/races','Volunteer',(_request,_reply,phone)=>resultsSnapshot(pool,phone.dayId,(db,revision)=>racesRead(db,phone.dayId,revision)));
   action('GET','/api/races/:raceId','Volunteer',(request,_reply,phone)=>read(phone,raceId(request)));
   // New race: the next heat of an event group, or its final. Two phones making the same next heat get one race: the
   // second is answered with the race the first made. Only a lead makes the final: it runs today's Heats complete checks

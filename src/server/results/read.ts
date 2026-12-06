@@ -2,6 +2,7 @@ import { readCompletedStages } from '../rulings/stages.js';
 import type { AddedMark } from '../../shared/added-mark.js';
 import type { Stage } from '../../shared/stages.js';
 import type pg from 'pg';
+import { uuidLiteral } from '../uuid.js';
 import type { AuditNote,RunnerRuling } from '../../shared/rulings.js';
 import { readAuditNotes,readRulings } from '../rulings/records.js';
 import type { Database,StoredRace } from '../races/records.js';
@@ -95,12 +96,14 @@ async function leadTimings(db:Database,dayId:string,eventId?:string) {
   }
   return map;
 }
-export async function resultsSnapshot<T>(pool:pg.Pool,dayId:string,read:(client:pg.PoolClient)=>Promise<T>):Promise<T> {
+/** Runs `read` on one snapshot of the database, given the day's revision as that snapshot has it. */
+export async function resultsSnapshot<T>(pool:pg.Pool,dayId:string,read:(client:pg.PoolClient,revision:number)=>Promise<T>):Promise<T> {
   const client=await pool.connect();
   let failure:Error|boolean|undefined;
-  try {await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-    if(!(await client.query('SELECT id FROM olympics_days WHERE id=$1 AND active',[dayId])).rowCount) throw newDay();
-    const result=await read(client);await client.query('COMMIT');return result;}
+  try {
+    const [,day]=await client.query(`BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; SELECT revision FROM olympics_days WHERE id=${uuidLiteral(dayId)} AND active`) as unknown as pg.QueryResult[];
+    if(!day.rowCount) throw newDay();
+    const result=await read(client,Number(day.rows[0].revision));await client.query('COMMIT');return result;}
   catch(error) {
     failure=error instanceof Error?error:true;
     try {await client.query('ROLLBACK');} catch { /* Preserve the original transaction error. */ }

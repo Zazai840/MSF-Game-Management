@@ -61,5 +61,54 @@ leak. The e2e helpers that go back to Races now wait for the list from the strea
 |---|---|---|
 | Answer "no change" to a lead's polled read (ETag, 304) | One event's results: 799 KB raw but 27 KB on the network (the edge gzips it), each 5 s | Declined by owner, 14 Nov. A lead does not feel 27 KB each 5 s; the edge may drop the marker. |
 | Fetch the latin-ext font files only when a name needs them | First visit 407 KB -> 294 KB | Declined by owner, 14 Nov. One-time cost, and an offline phone would show such a name in a fallback font. |
-| Share each race page's read between its phones | 30 reads per change, Postgres 61 ms per change | The server keeps up with 4 times the real peak; nobody feels it. |
+| Share each race page's read between its phones | 30 reads per change, Postgres 61 ms per change | Left alone on 14 Nov because nobody felt it; done on 6 Dec for round trips, see "Fewer database round trips". |
 | Keep the Results list read per revision | 41-62 ms CPU per poll | 8 leads polling cost under a tenth of one core. |
+
+## Fewer database round trips (6 Dec 2026)
+
+Why: a phone far from its database pays one network round trip per query, and a tap made 26-42 queries one after another.
+Measured by the server itself (every reply now carries `Server-Timing: total;dur=..., db;dur=...;desc="N queries"`),
+one 60m heat through every write, production build, local Postgres, quiet day, same script on both builds
+(`tests/race-flow-queries.test.ts` pins the "after" counts). Queries are the trips a tap waits on: the sign-in check and the answer's read are included (no stream open).
+
+| Request | Queries before | Queries after | Server ms before -> after |
+|---|---|---|---|
+| New heat | 32 | 21 | 7.6 -> 6.3 |
+| Check in 3 runners | 29 | 15 | 5.2 -> 4.1 |
+| Save the order | 29 | 15 | 11.9 -> 10.7 |
+| Save the times | 28 | 14 | 5.2 -> 5.1 |
+| Done on a step | 26 | 14 | 5.2 -> 3.4 |
+| Done on the last step (saves the race, the final becomes available) | 42 | 26 | 8.8 -> 7.1 |
+| Second phone opens or refreshes the same race | 27 | 1 | 5.0 -> 0.4 |
+| Races list (first read after a change) | 24 | 9 | 5.4 -> 1.7 |
+
+What changed: a race and its parts and final line-up come back in one query (was 3); starting the transaction, locking
+the day and checking the phone is one trip, as is raising the revision and committing; a step write reuses the race it
+already read under the lock instead of reading it again; saving a race is one statement (was 4); a read snapshot opens
+and checks the day in one trip and hands over the revision; each race's read is made once per change and shared by every
+phone and write answer that asks (a lead adds one query for the names in each role); a final's "why not yet" reuses the
+event results kept for the revision.
+
+Not reached: the plan hoped for about 5 trips a write. A write is 6-7 trips (sign-in, begin and lock, read the race, the
+step's own write, the read that decides whether the race saves itself, raise and commit) and the answer's read is 8 more
+the first time after a change (a day with every heat saved reads the event's results: 12 more), then 0 for everyone
+else. With three streams open, a write's own queries are 6-8 (a heat's making is a setup step at 21) because a stream
+has started the shared answer read, which the tap still waits on: the trips it waits on stay 14-15.
+
+With the database a modelled 6 ms round trip away (a delaying proxy on the Postgres link, 3 ms each way; 3 runs of the
+same script on each build, server time as the phone's request saw it):
+
+| Request | Before | After |
+|---|---|---|
+| Check in 3 runners | 232-240 ms | 130-133 ms |
+| Save the order | 244-270 ms | 134-140 ms |
+| Save the times | 222-246 ms | 120-126 ms |
+| Done on a step | 205-365 ms | 109-121 ms |
+| Done on the last step (the race saves) | 338-524 ms | 216-298 ms |
+| Second phone opens or refreshes the race | 229-337 ms | 9-11 ms |
+| Races list | 198-210 ms | 72-80 ms |
+
+Production: `/api/health` (no query) answered in 167-172 ms median from here, via Railway's `cdg1` edge; where its
+database sits is not yet known: read `db;dur` in Server-Timing on any real tap after this ships (its count and `db;dur` leave out an answer read a stream
+started first, the usual case on event day: `total;dur` minus the db part shows what is not counted), and scale the table
+above by the real round trip.

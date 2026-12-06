@@ -4,7 +4,7 @@ import type pg from 'pg';
 import { createApp } from '../src/server/app.js';
 import { openDatabase } from '../src/server/storage.js';
 import { jobRace,raceChange,readRace } from '../src/server/races/records.js';
-import { absentInput,checkIn,checkInInput,markAbsent,orderInput,saveIfDone,timesInput,writeOrder,writeTimes } from '../src/server/races/steps.js';
+import { absentInput,checkIn,checkInInput,markAbsent,orderInput,saveIfDone,timesInput,writeOrder,writeTimes,type WriteTarget } from '../src/server/races/steps.js';
 import type { Phone } from '../src/shared/domain.js';
 import { isTeamEntry,type RaceRead } from '../src/shared/races.js';
 import { signInOwner } from './support/sign-in.js';
@@ -23,9 +23,9 @@ async function start() {
   pool=await openDatabase(process.env.TEST_DATABASE_URL!);
   return {sam:sam.token,phone:sam.phone,lead,relays:relayFlowSetup(app)};
 }
-/** Runs a step writer as the race flow does: under the day lock, on the race as it stands, given its event and the race only. */
-function step(phone:Phone,raceId:string,write:(client:pg.PoolClient,target:{event:RaceRead['event'];race:RaceRead})=>Promise<unknown>) {
-  return raceChange(pool!,phone,async client=>{const race=await readRace(client,phone.dayId,raceId);await write(client,{event:race.event,race:jobRace(race)});});
+/** Runs a step writer as the race flow does: under the day lock, on the race as it stands, given its event and the race (as read and as a job sees it) only. */
+function step(phone:Phone,raceId:string,write:(client:pg.PoolClient,target:WriteTarget)=>Promise<unknown>) {
+  return raceChange(pool!,phone,async client=>{const race=await readRace(client,phone.dayId,raceId);await write(client,{event:race.event,race:jobRace(race),stored:race});});
 }
 const teamsOf=(race:Pick<RaceRead,'parts'>)=>(race.parts.runners.value||[]).filter(isTeamEntry);
 

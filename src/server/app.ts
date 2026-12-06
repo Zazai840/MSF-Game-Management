@@ -22,6 +22,7 @@ import { raceFlowRoutes } from './races/race-flow.js';
 import { liveRoutes } from './live/routes.js';
 import { highJumpRoutes } from './jumping/high-jump.js';
 import { jumpResultsRoutes } from './jumping/results.js';
+import { serverTiming } from './timing.js';
 import { teamRoutes } from './relays/team-writes.js';
 export interface AppSettings {
   databaseUrl: string; ownerPassword: string; resetTestDay?: boolean; trustedProxyHops?: number;
@@ -60,6 +61,7 @@ export async function createApp(settings: AppSettings) {
   });
   // Set on the raw response so hijacked live streams carry it too.
   if (settings.buildId) app.addHook('onRequest', async (_request, reply) => { reply.raw.setHeader('x-build-id', settings.buildId!); });
+  serverTiming(app);
   const testBuild = settings.testBuild && {commit:settings.testBuild.commit || 'unknown', reportUrl:bugReportUrl};
   app.get('/api/health', () => testBuild ? {ok:true, testBuild} : {ok:true});
   accessRoutes(app, pool, settings.ownerPassword);

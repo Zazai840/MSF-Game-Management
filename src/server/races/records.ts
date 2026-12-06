@@ -9,6 +9,7 @@ import { stagesOf } from '../../shared/event-phase.js';
 import { stageDone,stageForRace } from '../../shared/stage-lock.js';
 import { newDay, Refusal, signedOut } from '../access/permissions.js';
 import { dayChanged } from '../live/changes.js';
+import { uuidLiteral } from '../uuid.js';
 export type StoredRace=Omit<RaceRead,'final'> & {final?:FinalField};
 /** Jobs receive attendance only; heat ranking and provenance stay within Lead reads. */
 export function jobRace(race:StoredRace):RaceRead {
@@ -23,19 +24,15 @@ export function jobRace(race:StoredRace):RaceRead {
 export type Database=pg.Pool|pg.PoolClient;
 /** The SQL that keeps a day's race rows (`r`) to one event when one is given, with its parameters. */
 export const eventScope=(dayId:string,eventId?:string):[string,string[]]=>eventId?[' AND r.event_id=$2',[dayId,eventId]]:['',[dayId]];
-const raceRowsQuery=`SELECT r.*,e.code,e.name,e.section,e.format,e.enabled,e.type,(e.type='relays') AS relay,e.phase FROM races r JOIN events e ON e.id=r.event_id`;
-const finalRowsQuery='SELECT f.race_id,f.entries,f.additional_entries,f.generation FROM race_finals f JOIN races r ON r.id=f.race_id';
+/** A race row with its parts (and who marked each done) and, for a final, its line-up, as JSON columns: one round trip per read, whatever the race. */
+const raceRowsQuery=`SELECT r.*,e.code,e.name,e.section,e.format,e.enabled,e.type,(e.type='relays') AS relay,e.phase,
+  (SELECT coalesce(json_agg(json_build_object('part',p.part,'version',p.version,'value',p.value,'done_name',d.name,'done',p.done_at IS NOT NULL)),'[]'::json) FROM race_parts p LEFT JOIN sign_ins d ON d.id=p.done_by WHERE p.race_id=r.id) AS part_rows,
+  (SELECT json_build_object('entries',f.entries,'additional_entries',f.additional_entries,'generation',f.generation) FROM race_finals f WHERE f.race_id=r.id AND r.kind='final') AS final_row
+  FROM races r JOIN events e ON e.id=r.event_id`;
 /** The day's races, or only one event's when `eventId` is given (a race page or an event's results reads no other). */
 export async function listRaces(db:Database,dayId:string,eventId?:string):Promise<StoredRace[]> {
   const [scope,params]=eventScope(dayId,eventId);
-  const rows=(await db.query(`${raceRowsQuery} WHERE r.day_id=$1 AND NOT r.deleted${scope} ORDER BY r.checked_in_at,r.id`,params)).rows;
-  if(!rows.length) return [];
-  const partRows=(await db.query(`SELECT p.race_id,p.part,p.version,p.value FROM race_parts p JOIN races r ON r.id=p.race_id WHERE r.day_id=$1 AND NOT r.deleted${scope}`,params)).rows;
-  const finalRows=(await db.query(`${finalRowsQuery} WHERE r.day_id=$1 AND NOT r.deleted AND r.kind='final'${scope}`,params)).rows;
-  const parts=new Map<string,pg.QueryResultRow[]>();
-  for(const row of partRows) {const group=parts.get(row.race_id)||[];group.push(row);parts.set(row.race_id,group);}
-  const finals=new Map(finalRows.map(row=>[row.race_id,row]));
-  return rows.map(row=>storedRace(row,parts.get(row.id)||[],finals.get(row.id)));
+  return (await db.query(`${raceRowsQuery} WHERE r.day_id=$1 AND NOT r.deleted${scope} ORDER BY r.checked_in_at,r.id`,params)).rows.map(row=>storedRace(row));
 }
 /** Refuses an action a race's state does not allow (`raceRefusal`), in that rule's words. */
 export function requireRace(race:StoredRace,action:RaceAction,holdsStartedFinal=false) {
@@ -47,12 +44,14 @@ export function requireStageOpen(race:Pick<RaceRead,'stageComplete'|'kind'> & {e
 }
 /** One race of the day, deleted or not. A race not found is `gone` (removed for good), unlike one in Deleted races. */
 export async function readRace(db:Database,dayId:string,id:string):Promise<StoredRace> {
+  return (await readRaceMarked(db,dayId,id)).race;
+}
+/** `readRace` with who marked each step done, for the save that follows a write. */
+export async function readRaceMarked(db:Database,dayId:string,id:string):Promise<{race:StoredRace;done:Array<{part:RacePartName;name:string|null}>}> {
   if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) throw new Refusal(404,'Race not found',{gone:true});
   const row=(await db.query(`${raceRowsQuery} WHERE r.day_id=$1 AND r.id=$2`,[dayId,id])).rows[0];
   if (!row) throw new Refusal(404,'Race not found',{gone:true});
-  const rows=(await db.query('SELECT part,version,value FROM race_parts WHERE race_id=$1',[id])).rows;
-  const finalRow=row.kind==='final'?(await db.query(`${finalRowsQuery} WHERE f.race_id=$1`,[id])).rows[0]:undefined;
-  return storedRace(row,rows,finalRow);
+  return {race:storedRace(row),done:(row.part_rows as Array<{part:RacePartName;done:boolean;done_name:string|null}>).filter(part=>part.done).map(part=>({part:part.part,name:part.done_name}))};
 }
 /** Lead reads of a race replaced by a re-run name the replacing race from the re-run's audit note, or null once that race is gone. */
 export async function withReplacement<T extends StoredRace>(db:Database,dayId:string,race:T):Promise<T> {
@@ -60,7 +59,8 @@ export async function withReplacement<T extends StoredRace>(db:Database,dayId:st
   const row=(await db.query(`SELECT r.kind,r.number FROM audit_notes n LEFT JOIN races r ON r.day_id=n.day_id AND r.id::text=n.touches->1->>'raceId' WHERE n.day_id=$1 AND n.action='re-run' AND n.touches->0->>'raceId'=$2 ORDER BY n.sequence_number DESC LIMIT 1`,[dayId,race.id])).rows[0];
   return {...race,replacedBy:row?.kind?raceLabel(row):null};
 }
-function storedRace(row:pg.QueryResultRow,rows:pg.QueryResultRow[],finalRow?:pg.QueryResultRow):StoredRace {
+function storedRace(row:pg.QueryResultRow):StoredRace {
+  const rows=row.part_rows as Array<{part:string;version:number;value:unknown}>,finalRow=row.final_row as {entries:FinalField['entries'];additional_entries:FinalField['additionalEntries'];generation:string}|null;
   const parts=Object.fromEntries(rows.map(row=>[row.part,{version:row.version,value:row.value}]));
   // The stages complete in the event's phase, read by the one stage rule.
   const stages=stagesOf(row.phase,row.format).map(stage=>({eventId:row.event_id as string,stage}));
@@ -75,15 +75,13 @@ export async function raceChange<T>(pool:pg.Pool,phone:Phone,change:(client:pg.P
   const client=await pool.connect();
   let failure:Error|boolean|undefined;
   try {
-    await client.query('BEGIN');
-    const day=await client.query('SELECT id FROM olympics_days WHERE id=$1 AND active FOR UPDATE',[phone.dayId]);
+    // Begin, lock the day and check the phone in one round trip.
+    const [,day,signedIn]=await client.query(`BEGIN; SELECT id FROM olympics_days WHERE id=${uuidLiteral(phone.dayId)} AND active FOR UPDATE; SELECT id FROM sign_ins WHERE id=${uuidLiteral(phone.id)} AND day_id=${uuidLiteral(phone.dayId)} AND NOT signed_out FOR SHARE`) as unknown as pg.QueryResult[];
     if (!day.rowCount) throw newDay();
-    const signedIn=await client.query('SELECT id FROM sign_ins WHERE id=$1 AND day_id=$2 AND NOT signed_out FOR SHARE',[phone.id,phone.dayId]);
     if (!signedIn.rowCount) throw signedOut();
     let changed=true;
     const result=await change(client,()=>{changed=false;});
-    if(changed) await client.query('UPDATE olympics_days SET revision=revision+1 WHERE id=$1',[phone.dayId]);
-    await client.query('COMMIT');
+    await client.query(`${changed?`UPDATE olympics_days SET revision=revision+1 WHERE id=${uuidLiteral(phone.dayId)}; `:''}COMMIT`);
     if(changed) dayChanged(phone.dayId);
     return result;
   } catch(error) {

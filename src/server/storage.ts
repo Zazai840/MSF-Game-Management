@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { countQueries } from './timing.js';
 /**
  * Opens a PostgreSQL pool, logs idle connection errors, and initializes the application schema.
  * @param databaseUrl PostgreSQL connection URL.
@@ -7,6 +8,7 @@ import pg from 'pg';
  */
 export async function openDatabase(databaseUrl: string, resetTestDay = false) {
   const pool = new pg.Pool({connectionString: databaseUrl});
+  countQueries(pool);
   // Postgres can drop an idle connection (a restart or maintenance); the pool discards it and connects afresh, but an
   // unhandled 'error' event would crash the server.
   pool.on('error', error => console.error('Database connection lost:', error.message));
