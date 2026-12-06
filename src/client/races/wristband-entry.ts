@@ -9,7 +9,7 @@ import { failureLine } from '../../shared/request-failure.js';
  * (refused outright if already in this race, else the shared warnings and the server's), and saves it when nothing is
  * odd; `fix` drops the warning and keeps the number to edit, and `keep` saves it with its warnings kept.
  */
-export function useWristbandEntry(event:DayEvent,raceId:string|null,taken:readonly number[],onSave:(wristband:number,kept:boolean)=>Promise<unknown>) {
+export function useWristbandEntry(event:Pick<DayEvent,'code'|'section'>,raceId:string|null,taken:readonly number[],onSave:(wristband:number,kept:boolean)=>Promise<unknown>) {
   const [current,setCurrent]=useState('');
   const [pending,setPending]=useState<WristbandWarning[]>([]);
   /** A number refused outright (already in this race): only Fix number. */

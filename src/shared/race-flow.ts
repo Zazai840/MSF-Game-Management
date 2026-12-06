@@ -1,4 +1,4 @@
-import type { DayEvent } from './day.js';
+import type { DayEvent,Zone } from './day.js';
 import type { DayLeadItem } from './lead-results.js';
 import { ordinal } from './ordinal.js';
 import { entryName,type FinishingOrder,type RaceEntry,type RacePartName,type RaceRead,type RaceState } from './races.js';
@@ -23,10 +23,23 @@ export const roles=['start','finish','timer','lead'] as const;
 export type Role=typeof roles[number];
 export const roleLabels:Record<Role,string>={start:'Start line',finish:'Finish line',timer:'Timer',lead:'Zone lead'};
 export const roleSteps:Record<Exclude<Role,'lead'>,Step>={start:'runners',finish:'positions',timer:'times'};
+/** A job is a role, or the jumping zone's one volunteer job. The race screens only ever hold a Role. */
+export const jobs=[...roles,'recorder'] as const;
+export type Job=typeof jobs[number];
+export const jobLabels:Record<Job,string>={...roleLabels,recorder:'Recorder'};
+/** The jobs a volunteer picks from in each zone; Zone lead is the same in both. */
+export const zoneJobs:Record<Zone,readonly Job[]>={running:['start','finish','timer'],jumping:['recorder']};
+/** Whether a job belongs in a zone: Zone lead everywhere, a volunteer's job only in the zone that has it. */
+export const jobInZone=(job:Job,zone:Zone)=>job==='lead' || zoneJobs[zone].includes(job);
+/** What a job covers in each zone, as the switch-job sentences name it: a race in Running, an event in Jumping. */
+const unitOf:Record<Zone,string>={running:'race',jumping:'event'};
+/** Jumping has one job, so there is nothing to switch and no sentence. */
+export const switchJobLine=(zone:Zone)=>zone==='running'?`You can switch job on any ${unitOf[zone]}.`:'';
+export const jobSheetLine=(zone:Zone)=>`This changes what you see on every ${unitOf[zone]}. Switch back any time.`;
 /** The one rule for who holds a role: Zone lead is a lead's only, so a lead made a volunteer no longer holds it. */
-export const holdsRole=(role:Role,lead:boolean)=>role!=='lead' || lead;
+export const holdsRole=(role:Job,lead:boolean)=>role!=='lead' || lead;
 /** A reported role as it counts now: none once the person no longer holds it. */
-export const heldRole=(role:Role|null,lead:boolean)=>role && holdsRole(role,lead)?role:null;
+export const heldRole=(role:Job|null,lead:boolean)=>role && holdsRole(role,lead)?role:null;
 /** The role whose step this is, as the screens name it: "Finish line". */
 export const stepRole=(step:Step)=>roleLabels[(Object.keys(roleSteps) as Array<keyof typeof roleSteps>).find(role=>roleSteps[role]===step)!];
 /** Each step's done button. */

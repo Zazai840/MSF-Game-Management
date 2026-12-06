@@ -41,7 +41,9 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     ALTER TABLE sign_ins DROP CONSTRAINT IF EXISTS sign_ins_level_check;
     ALTER TABLE sign_ins ADD CONSTRAINT sign_ins_level_check CHECK (level IN ('Volunteer','Lead'));
     -- The role the phone last reported (ADR 0007): information for leads, never a hold. Null until it reports one.
-    ALTER TABLE sign_ins ADD COLUMN IF NOT EXISTS reported_role text CHECK (reported_role IN ('start','finish','timer','lead'));
+    ALTER TABLE sign_ins ADD COLUMN IF NOT EXISTS reported_role text;
+    ALTER TABLE sign_ins DROP CONSTRAINT IF EXISTS sign_ins_reported_role_check;
+    ALTER TABLE sign_ins ADD CONSTRAINT sign_ins_reported_role_check CHECK (reported_role IN ('start','finish','timer','recorder','lead'));
     -- That's me: Join moves a profile to a new phone at once (ADR 0006), written as an approved row with the new secret;
     -- the old phone's session token is kept so its next request is told the profile moved. Older builds also left waiting rows.
     CREATE TABLE IF NOT EXISTS profile_requests (
@@ -84,6 +86,23 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     -- still answering during a deploy; drop it in a later release.
     ALTER TABLE events DROP CONSTRAINT IF EXISTS events_relay_is_type;
     ALTER TABLE events ADD CONSTRAINT events_relay_is_type CHECK (relay = (type='relays'));
+    -- An event's zone and what its result measures (shared/day.ts). Events from before zones are running events timed on a clock;
+    -- an older build still answering during a deploy adds events without them, which reads the same.
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS zone text NOT NULL DEFAULT 'running';
+    ALTER TABLE events DROP CONSTRAINT IF EXISTS events_zone_check;
+    ALTER TABLE events ADD CONSTRAINT events_zone_check CHECK (zone IN ('running','jumping'));
+    ALTER TABLE events ADD COLUMN IF NOT EXISTS measure text NOT NULL DEFAULT 'time';
+    ALTER TABLE events DROP CONSTRAINT IF EXISTS events_measure_check;
+    ALTER TABLE events ADD CONSTRAINT events_measure_check CHECK (measure IN ('time','count','cm','height'));
+    -- High Jump, bar by bar (shared/high-jump.ts): the bar's height now, and every try at it in the order recorded.
+    -- A try is never changed, only taken back (the last one of a child at the bar now), so the order is the record.
+    CREATE TABLE IF NOT EXISTS high_jump_bars (event_id uuid PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE, height integer NOT NULL);
+    CREATE TABLE IF NOT EXISTS high_jump_tries (
+      id uuid PRIMARY KEY, sequence bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
+      event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE, wristband integer NOT NULL, height integer NOT NULL,
+      cleared boolean NOT NULL, recorded_by text NOT NULL, recorded_at timestamptz NOT NULL DEFAULT clock_timestamp()
+    );
+    CREATE INDEX IF NOT EXISTS high_jump_tries_event ON high_jump_tries(event_id,wristband);
     CREATE TABLE IF NOT EXISTS races (
       id uuid PRIMARY KEY, day_id uuid NOT NULL REFERENCES olympics_days(id), event_id uuid NOT NULL REFERENCES events(id),
       kind text NOT NULL CHECK (kind IN ('heat','final','race')), number integer NOT NULL,
@@ -197,6 +216,15 @@ export async function openDatabase(databaseUrl: string, resetTestDay = false) {
     FROM races r WHERE r.id=p.race_id AND p.part='runners' AND r.kind<>'final' AND r.state<>'saved' AND jsonb_typeof(p.value)='array'
       AND EXISTS (SELECT 1 FROM jsonb_array_elements(p.value) entry, jsonb_array_elements(CASE WHEN jsonb_typeof(entry->'legs')='array' THEN entry->'legs' ELSE '[]' END) leg
         WHERE jsonb_typeof(leg->'wristband')='number' AND leg->'here'<>'true'::jsonb);
+    -- A jumping event's tries (Speed Bounce, Long Jump): one row per child per try, 1 or 2. A null value is a Foul. Warnings are
+    -- the ones computed when the try was saved, with the recorder's Keep (shared/jump-tries.ts).
+    CREATE TABLE IF NOT EXISTS jump_tries (
+      event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      wristband integer NOT NULL, try_no smallint NOT NULL CHECK (try_no IN (1,2)),
+      value integer CHECK (value IS NULL OR value >= 0), warnings jsonb NOT NULL DEFAULT '[]',
+      by_name text NOT NULL, at timestamptz NOT NULL DEFAULT clock_timestamp(),
+      PRIMARY KEY(event_id,wristband,try_no)
+    );
     CREATE TABLE IF NOT EXISTS tie_settlements (
       event_id uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
       tie_id text NOT NULL, settlement jsonb NOT NULL,

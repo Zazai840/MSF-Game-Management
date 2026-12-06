@@ -15,3 +15,5 @@ export type AddedStatus={state:'to-add'}|{state:'changed'}|({state:'added'} & Pi
 export const addedStatus=(input:InputRunning|null,mark:AddedMark|null|undefined):AddedStatus=>
   !input || !mark?{state:'to-add'}:mark.podium===podiumKey(input)?{state:'added',by:mark.by,at:mark.at}:{state:'changed'};
 export const addedWords={tag:'Added',changed:'Changed since added',mark:'Mark as added',unmark:'Take off Added mark'} as const;
+/** What a lead is told before reopening confirmed medals: the Added mark stays, as Changed since added. */
+export const reopenMedalsNote=`Reopening keeps the Added mark as "${addedWords.changed}" until the medals are confirmed and added again. Say why.`;

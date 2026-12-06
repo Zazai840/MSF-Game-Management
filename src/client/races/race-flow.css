@@ -51,6 +51,11 @@
 /* A test build's banner is the first thing on the screen: the navy strip is above it, and the app bar below it does not grow. */
 .rz-testbuild { border-top: var(--safe-top) solid var(--navy); }
 .rz-testbuild ~ .rz-appbar { --safe-top: 0px; }
+/* The Jumping Zone's beta strip sits where the test build strip does: it takes the safe-top inset only when no test build strip is above it. */
+.rz-betaband { border-top: var(--safe-top) solid var(--navy); display: flex; align-items: center; gap: var(--space-8); padding: var(--space-6) var(--gutter); background: var(--warn-soft); font-size: 13px; line-height: 1.3; }
+.rz-betaband b { text-transform: uppercase; letter-spacing: .04em; color: var(--navy); }
+.rz-betaband ~ .rz-appbar { --safe-top: 0px; }
+.rz-testbuild ~ .rz-betaband { border-top: 0; }
 .rz-testbuild, .rz-main, .rz-heats-nav, .rz-steps, .rz-footer { padding-left: var(--gutter); padding-right: var(--gutter); }
 .rz-tabs { margin-left: var(--gutter); margin-right: var(--gutter); }
 .rz-main { flex: 1; display: flex; flex-direction: column; gap: var(--space-12); padding-top: var(--space-6); padding-bottom: var(--space-16); }
@@ -70,6 +75,7 @@ html { scroll-padding-bottom: calc(12px + var(--rz-footer-height, 0px)); }
 /* The empty tab's line sits 12px under the tabs, as a section heading does. */
 .rz-main > .rz-empty:first-child { margin-top: var(--space-6); }
 .rz-main--form { padding-top: var(--space-16); }
+.rz-main--form:has(.rz-zonerow) { padding-top: var(--space-8); }
 /* While the app opens: a spinner over its line, in the middle of the screen. */
 .rz-opening { justify-content: center; }
 .rz-opening__line { display: flex; flex-direction: column; align-items: center; gap: var(--space-12); margin: 0; text-align: center; font-size: 15px; line-height: 1.4; font-weight: 600; color: var(--ink-muted); }
@@ -125,6 +131,7 @@ html { scroll-padding-bottom: calc(12px + var(--rz-footer-height, 0px)); }
 .rz-jobband--finish { --c: var(--challenge); }
 .rz-jobband--timer { --c: var(--gold); }
 .rz-jobband--lead { --c: var(--jumping); }
+.rz-jobband--recorder { --c: var(--zone); }
 
 /* ---------- NeedsBand ---------- */
 .rz-needsband { flex: none; display: flex; align-items: center; gap: var(--space-6); margin: 0; padding: var(--space-4) var(--gutter); background: var(--card); color: var(--navy); font-size: 13px; line-height: 1.3; font-weight: 700; }
@@ -326,6 +333,11 @@ html[data-keyboard="open"] .rz-sheet { max-height: calc(var(--vv-height) - var(-
 .rz-jobcard--finish { --c: var(--challenge); }
 .rz-jobcard--timer { --c: var(--gold); }
 .rz-jobcard--lead { --c: var(--jumping); }
+.rz-jobcard--recorder, .rz-jobcard--jumping { --c: var(--jumping); }
+.rz-jobcard--running { --c: var(--running); }
+.rz-zonerow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rz-zonerow .rz-jobcard { grid-template-columns: 1fr 24px; }
+.rz-zonerow .rz-jobcard__icon, .rz-zonerow .rz-jobcard__desc { display: none; }
 /* Fixed over the screen (the app bar clips what overflows it, its pattern and stripes), placed under its avatar from script. */
 .rz-menu { position: fixed; z-index: 30; min-width: 200px; display: flex; flex-direction: column; padding: var(--space-6); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow-raised); }
 .rz-menu button { min-height: var(--size-touch); padding: 0 var(--space-12); border: 0; border-radius: var(--radius-md); background: none; color: var(--navy); text-align: left; font-family: var(--font-body); font-size: 15px; font-weight: 800; }
@@ -523,3 +535,22 @@ button.rz-lead-row { width: 100%; border: 0; font-family: var(--font-body); colo
   /* A row being dragged (flow/SortableList.tsx) jumps to its place instead of sliding. */
   .rz-screen li:has(> [aria-roledescription="drag handle"]) { transition: none !important; }
 }
+/* High Jump: a child's row on the bar, with its tries as chips and the Cleared / Failed buttons beside. */
+.rz-jumprow__marks, .rz-jumprow__buttons { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+.rz-jumprow__buttons { flex: none; align-items: center; }
+.rz-listrow--out { opacity: 0.7; }
+.rz-jumpbar__height { margin: 0; font-size: 20px; }
+.rz-jumpbar__line { margin: 0; color: var(--ink-muted); }
+.rz-jumpbar__raise { display: flex; flex-direction: column; gap: var(--space-8); }
+
+/* ---------- Jumping tries (Speed Bounce, Long Jump) ---------- */
+.rz-board-empty { margin: 0; padding: 0 var(--space-20) var(--space-16); }
+.rz-recorded { display: flex; flex-direction: column; gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
+.rz-recorded__row { width: 100%; min-height: var(--size-action); display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-12); padding: var(--space-10) var(--space-14); border: 0; border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow-card); color: var(--navy); text-align: left; font-family: var(--font-body); }
+button.rz-recorded__row { grid-template-columns: minmax(0, 1fr) auto auto var(--space-20); }
+.rz-recorded__band { display: flex; align-items: center; gap: var(--space-8); font-size: 18px; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rz-recorded__tries { display: flex; flex-direction: column; font-size: 13px; line-height: 1.3; font-weight: 700; color: var(--ink-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.rz-recorded__best { min-width: var(--size-field); text-align: right; font-size: 18px; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rz-recorded__best small { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.rz-correct { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-10); }
+.rz-correct .rz-btn[aria-pressed="true"] { background: var(--navy); color: var(--on-navy); }

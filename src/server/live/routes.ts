@@ -7,6 +7,7 @@ import type { Phone } from '../../shared/domain.js';
 import { changesFrame } from '../../shared/live.js';
 import type { RacesRead } from '../../shared/race-flow.js';
 import { raceFlowRead,racesRead } from '../races/race-flow.js';
+import { readJumping } from '../jumping/tries.js';
 import { resultsSnapshot } from '../results/read.js';
 import { changesSoFar,onDayChange } from './changes.js';
 export interface StreamSettings { heartbeatMs:number; limitMs:number; buildId?:string }
@@ -90,6 +91,13 @@ export function liveRoutes(app:FastifyInstance,pool:pg.Pool,settings:StreamSetti
     return stream(reply,phone.dayId,()=>resultsSnapshot(pool,phone.dayId,async db=>{
       if(!(await db.query('SELECT 1 FROM sign_ins WHERE id=$1 AND NOT signed_out',[phone.id])).rowCount) throw signedOut();
       return raceFlowRead(db,phone,raceId);
+    }));
+  });
+  action('GET','/api/live/jumping/:code','Volunteer',(request,reply,phone)=>{
+    const code=(request.params as {code:string}).code;
+    return stream(reply,phone.dayId,()=>resultsSnapshot(pool,phone.dayId,async db=>{
+      await signedIn(phone);
+      return readJumping(db,phone.dayId,code);
     }));
   });
 }

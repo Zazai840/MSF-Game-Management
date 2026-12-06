@@ -1,13 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Phone } from '../shared/domain.js';
 import type { ResultsTarget } from '../shared/lead-results.js';
-import { heldRole,holdsRole,type Role,type Step } from '../shared/race-flow.js';
+import { heldRole,holdsRole,jobInZone,switchJobLine,type Job,type Step } from '../shared/race-flow.js';
+import { zoneNames,type Zone } from '../shared/day.js';
 import { api, phoneStorage,StaleRequest,type HomeTab } from './api.js';
 import { SignIn } from './access/SignIn.js';
 import { addressOf,entryBack,onSheetEntry,parentOf,sameScreen,barTabOf,sheetBack,shownName,viewAt,type View } from './shell/addresses.js';
 import { reloadApp } from './shell/updates.js';
 import { useSubmit } from './flow/useSubmit.js';
-import { Avatar,Callout,HomeBar,JobBand,Screen,Opening as OpeningLine,reducedMotion } from './races/parts.js';
+import { Avatar,Callout,HomeBar,JobBand,Screen,Opening as OpeningLine,ZoneContext,reducedMotion } from './races/parts.js';
+import { JumpingHome } from './races/JumpingHome.js';
+import { HighJump } from './races/HighJump.js';
+import { JumpTries } from './races/JumpTries.js';
 import { failureLine } from '../shared/request-failure.js';
 import { LeadHeader,LeadFrame,LeadsBar } from './lead/LeadHeader.js';
 import { RacesHome } from './races/RacesHome.js';
@@ -17,7 +21,7 @@ import { JobCard,JobChoice,LeadCode,RoleSheet } from './races/RoleSheet.js';
 // A failed load (often an old page after a deploy) reloads the app; until then Opening Lead stays.
 const Lead = lazy(()=>import('./lead/Lead.js').catch(()=>{reloadApp();return new Promise<never>(()=>{});}));
 /** `role`: the role the server last heard from this phone today, or null. */
-interface HomeRead { phone:Phone; needsYou?:number; actionRequired?:number; role:Role|null }
+interface HomeRead { phone:Phone; needsYou?:number; actionRequired?:number; role:Job|null }
 /** The address showing now: its path and query. */
 const address=()=>location.pathname+location.search;
 /** What the next Back (one the app made itself) does in place of opening the screen it lands on. */
@@ -33,7 +37,9 @@ export function App() {
   const [target,setTarget]=useState<ResultsTarget>();
   // Kept here as well as on the phone, so the back arrow returns to the tab you came from even when storage fails.
   const [homeTab,setHomeTab]=useState(phoneStorage.homeTab);
-  const [role,setRole]=useState<Role|null>(null);
+  const [role,setRole]=useState<Job|null>(null);
+  // The zone this phone works, kept on the phone: Join sets it, and a lead switches it from the job sheet.
+  const [zone,setZone]=useState<Zone>(phoneStorage.zone);
   const [roleSheet,setRoleSheet]=useState(false);
   // The avatar menu, when open: placed under the avatar (or name) that opened it, wherever that sits.
   const [menu,setMenu]=useState<{top:number;right:number}|null>(null);
@@ -105,22 +111,28 @@ export function App() {
   // The job comes back from the phone for today. A lead starts as Zone lead; one no longer a lead chooses again.
   useEffect(()=>{
     if(!dayId) return;
-    const held=phoneStorage.role(dayId);
-    setRole(heldRole(held,isLead)??(isLead?'lead':null));
-  },[dayId,isLead]);
+    const held=heldRole(phoneStorage.role(dayId),isLead);
+    setRole(held && jobInZone(held,zone)?held:isLead?'lead':null);
+  },[dayId,isLead,zone]);
   // The phone reports its job on Join and on every switch (ADR 0007), wherever the job was set. Each home read says
   // which one the server holds, so a report that did not arrive goes again on the next read.
   useEffect(()=>{
     if(home && role && home.role!==role && holdsRole(role,isLead)) void api('role',{role}).catch(()=>{/* the next home read sends it again */});
   },[home,role,isLead]);
-  function choose(next:Role) {if(dayId) phoneStorage.rememberRole(dayId,next);setRole(next);setRoleSheet(false);}
+  function choose(next:Job) {if(dayId) phoneStorage.rememberRole(dayId,next);setRole(next);setRoleSheet(false);}
+  /** A lead's switch: a job the new zone lacks gives way to Zone lead, and a race of the old zone gives way to Home. */
+  function chooseZone(next:Zone) {
+    phoneStorage.rememberZone(next);setZone(next);
+    if(role && !jobInZone(role,next)) choose('lead');else setRoleSheet(false);
+    if(view.kind==='race' || view.kind==='jump-event' || view.kind==='jump-tries') go({kind:'races'});
+  }
   // The toast sits over every screen, so it brings its own screen root (the design system's tokens), as the job sheet does.
   const withToast=(screen:ReactNode)=><ToastContext.Provider value={showToast}>{screen}
     {toast && <div className="rz-screen"><Toast key={toast.id} toast={toast} onOpen={(id,step)=>go({kind:'race',id,step})} onClose={()=>setToast(null)}/></div>}</ToastContext.Provider>;
-  return withToast(screen());
+  return <ZoneContext.Provider value={zone}>{withToast(screen())}</ZoneContext.Provider>;
   function screen() {
-    if (!signedIn) return <SignIn onSignedIn={()=>setSignedIn(true)} />;
-    if (!home) return <Opening words="Opening the Running Zone…" error={error} onRefresh={()=>void refresh()}/>;
+    if (!signedIn) return <SignIn onSignedIn={()=>{setZone(phoneStorage.zone());setSignedIn(true);}} />;
+    if (!home) return <Opening words={`Opening the ${zoneNames[zone]} Zone…`} error={error} onRefresh={()=>void refresh()}/>;
     const name=home.phone.name,toRaces=()=>go({kind:'races'});
     // Every avatar opens this one menu. Log out asks nothing: the phone keeps its listed names.
     const menuLabel=`${name}: Log out`,openMenu=(anchor:HTMLElement)=>{
@@ -132,16 +144,24 @@ export function App() {
       {logOut.error && <p role="alert" className="rz-note">{logOut.error}</p>}
     </div>;
     const avatar=<div style={{position:'relative'}}><Avatar name={name} label={menuLabel} onOpen={openMenu}/>{menuList}</div>;
-    if(!role) return <JoinJob avatar={avatar} onChoose={choose} onLead={refresh}/>;
-    const sheet=roleSheet && <RoleSheet role={role} lead={isLead} onChoose={choose} onLead={refresh} onClose={()=>setRoleSheet(false)}/>;
+    const job=role && jobInZone(role,zone)?role:null;
+    if(!job) return <JoinJob avatar={avatar} zone={zone} onChoose={choose} onLead={refresh}/>;
+    const sheet=roleSheet && <RoleSheet role={job} zone={zone} lead={isLead} onChoose={choose} onZone={chooseZone} onLead={refresh} onClose={()=>setRoleSheet(false)}/>;
     const pickTab=(tab:HomeTab)=>{setHomeTab(tab);phoneStorage.rememberHomeTab(tab);};
     const toResults=(opening:ResultsTarget)=>go(resultsView(opening),{opening});
-    if(view.kind==='races' || view.kind==='race') {
-      const bar=<><HomeBar>{avatar}</HomeBar><JobBand role={role} onOpen={()=>setRoleSheet(true)}/></>;
+    // A volunteer in the jumping zone has one job and cannot change zone, so their band is a plain label, not a button.
+    const bar=<><HomeBar>{avatar}</HomeBar><JobBand role={job} onOpen={zone==='jumping' && !isLead?undefined:()=>setRoleSheet(true)}/></>;
+    if(view.kind==='jump-tries') return <Screen screen="Jumping">{/* its own bar: the event's name and a back arrow */}<JumpTries key={view.code} code={view.code} job={job} avatar={avatar} onBack={()=>(entryBack()?history.back():go({kind:'races'},{replace:true}))} onRole={zone==='jumping' && !isLead?undefined:()=>setRoleSheet(true)}/>{sheet}</Screen>;
+    // A High Jump event's screen; in the running zone (a typed address) it falls back to Races below.
+    if(zone==='jumping' && view.kind==='jump-event') return <Screen screen="High Jump"><HighJump key={view.code} code={view.code} role={job} avatar={avatar} onBack={toRaces} onRole={isLead?()=>setRoleSheet(true):undefined}/>{sheet}</Screen>;
+    if(zone==='jumping' && (view.kind==='races' || view.kind==='race')) return <Screen screen="Jumping" wide>{bar}<JumpingHome lead={job==='lead'} onOpen={(code,tries)=>go({kind:tries?'jump-tries':'jump-event',code})}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
+    if(view.kind==='races' || view.kind==='race' || view.kind==='jump-event') {
+      // Only the jumping zone has the Recorder job and it took the branch above, so the race screens never see it. Lead screens take any job.
+      if(job==='recorder') return <JoinJob avatar={avatar} zone={zone} onChoose={choose} onLead={refresh}/>;
       const toRace=(id:string,step?:Step)=>{setGone('');go({kind:'race',id,step});};
-      if(view.kind==='race') return <Screen screen="Race"><RaceShell key={view.id} raceId={view.id} step={view.step} role={role} avatar={avatar} onRole={()=>setRoleSheet(true)} onBack={toRaces} onGone={line=>{setGone(line);toRaces();}}
+      if(view.kind==='race') return <Screen screen="Race"><RaceShell key={view.id} raceId={view.id} step={view.step} role={job} avatar={avatar} onRole={()=>setRoleSheet(true)} onBack={toRaces} onGone={line=>{setGone(line);toRaces();}}
         onRace={toRace} onSaved={saved=>{showToast({message:saved.message,saved});pickTab(saved.tab);toRaces();}} onResults={toResults} onOpen={next=>go(next)} onPage={code=>go({kind:'race-page',code,raceId:view.id},{replace:true})}/>{sheet}</Screen>;
-      return <Screen screen="Races" wide>{bar}<RacesHome tab={homeTab} onTab={pickTab} role={role} gone={gone} onRace={toRace}
+      return <Screen screen="Races" wide>{bar}<RacesHome tab={homeTab} onTab={pickTab} role={job} gone={gone} onRace={toRace}
         onResults={toResults}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
     }
     // Back goes where the lead came from; with no history, up a level. A non-lead goes back to Races. Two levels (after a
@@ -156,7 +176,7 @@ export function App() {
     return <LeadFrame.Provider value={{avatar,onBack:()=>back(),bar:isLead && <LeadsBar current={barTabOf(view)} actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}}>
       {isLead?<Suspense fallback={<Opening words="Opening Lead…"/>}><Lead key={home.phone.dayId} view={view} target={target} onOpen={(next,options)=>go(next,options)} onBack={back} onChanged={()=>void refresh()}/></Suspense>
         :<LeadAccess onLead={async()=>{await refresh();choose('lead');}}/>}
-      {sheet && <div className="rz-screen rz-zone-running">{sheet}</div>}
+      {sheet && <div className={`rz-screen rz-zone-${zone}`}>{sheet}</div>}
     </LeadFrame.Provider>;
   }
 }
@@ -179,13 +199,13 @@ function LeadAccess({onLead}:{onLead:()=>Promise<void>}) {
  * one tap on Start line, Finish line or Timer opens Races. Zone lead asks for the lead code first. The job can be
  * switched on any race.
  */
-function JoinJob({avatar,onChoose,onLead}:{avatar:ReactNode;onChoose:(role:Role)=>void;onLead:()=>Promise<void>}) {
+function JoinJob({avatar,zone,onChoose,onLead}:{avatar:ReactNode;zone:Zone;onChoose:(role:Job)=>void;onLead:()=>Promise<void>}) {
   const [asking,setAsking]=useState(false);
   return <Screen screen="Join"><HomeBar>{avatar}</HomeBar>
     <main className="rz-main rz-main--form">
       <h1 className="rz-screen-title">What's your job today?</h1>
-      <JobChoice role={null} label="What's your job today?" onChoose={onChoose}/>
-      <p className="rz-empty">You can switch job on any race.</p>
+      <JobChoice role={null} zone={zone} label="What's your job today?" onChoose={onChoose}/>
+      {switchJobLine(zone) && <p className="rz-empty">{switchJobLine(zone)}</p>}
       <JobCard role="lead" checked={asking} onChoose={()=>setAsking(true)}/>
       {asking && <LeadCode onLead={async()=>{await onLead();onChoose('lead');}}/>}
     </main>

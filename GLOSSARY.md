@@ -11,16 +11,40 @@ One independent competition day with its own wristbands, events and results; not
 _Avoid_: Event day, session
 
 **Day export**:
-The Excel file of an Olympics day's running results, laid out the way the scoring team uses, and the lasting record of that day. Its Day details tab names the day (Year, Region, Day) and who downloaded it when. Once an event's medals are confirmed, its Final tab (the Heats tab on a timed event or results without a final) shows the Day export line: the 1st, 2nd and 3rd its Input - Running row holds ("1st 2014 · 2nd 2003 · 3rd 2021", on a relay "1st Team 3 · 2nd Team 1 · 3rd Team 2").
+The Excel file of an Olympics day's results (running and jumping), laid out the way the scoring team uses, and the lasting record of that day. Its Input - Running sheet and its last sheet, Input - Jumping, have the same columns, one row per event with its medals. Its Day details tab names the day (Year, Region, Day) and who downloaded it when. Once an event's medals are confirmed, its Final tab (the Heats tab on a timed event or results without a final) shows the Day export line: the 1st, 2nd and 3rd its Input - Running row holds ("1st 2014 · 2nd 2003 · 3rd 2021", on a relay "1st Team 3 · 2nd Team 1 · 3rd Team 2"). A Jumping Zone event shows it on its own Results screen.
 _Avoid_: Backup, archive, dump
 
 **Added mark**:
-The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. If the medals are corrected, or reopened and confirmed again, the event reads "Changed since added" and sits under To add until marked again, whether or not the places turn out the same: the scoring database may hold the old ones. The Day export's Input - Running sheet shows "Yes" in its Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note and leaves the mark as Changed since added.
+The scoring team's shared mark, on an event whose medals are confirmed, that those medals are in the scoring database: "Mark as added" sets it and "Take off Added mark" removes it. Every lead's phone shows "Added by" the lead's name and the time, on the event's results, and the event sits under Added in the Results list instead of To add. If the medals are corrected, or reopened and confirmed again, the event reads "Changed since added" and sits under To add until marked again, whether or not the places turn out the same: the scoring database may hold the old ones. The Day export's Input - Running and Input - Jumping sheets show "Yes" in their Added column. Setting or removing the mark by hand is an audit note; reopening the medals is its own audit note and leaves the mark as Changed since added.
 _Avoid_: Uploaded, imported, sent
 
 **Running Zone**:
 The area of an Olympics day where all running events take place.
 _Avoid_: Race section, running section
+
+**Jumping Zone**:
+The area of an Olympics day where the jumping events (J1 to J12: Speed Bounce, Long Jump, High Jump) take place. A phone works one zone at a time: Join asks which, and a lead can switch it from the job sheet. Every event belongs to a zone and has a measure: a time (running), a count of jumps, a distance in cm or a cleared height in cm. A jumping event has no heats or final: its Results screen ranks the children by their best (the highest wins), a lead settles any tie that touches 1st, 2nd or 3rd by putting the tied children in order with a comment, then confirms the medals and marks them Added, as for a timed running event.
+_Avoid_: Jump section, field events
+
+**Beta**:
+The strip every Jumping Zone screen carries while the zone is new: "Jumping Zone is in beta. Tell a lead if something looks wrong." It says the zone's screens are still being proven, and is never used for a test build (the Test build avoids it).
+_Avoid_: Preview, experimental
+
+**Recorder**:
+The Jumping Zone's one volunteer job: typing each child's tries. Running's volunteer jobs are the Start line, the Finish line and the Timer.
+_Avoid_: Scorer, judge, marker
+
+**Bar** (High Jump):
+The height a High Jump event's children are jumping now, in whole cm. The Recorder sets it first, taps Cleared or Failed for each child's try, and raises it once every child still in has cleared it; it never goes down. A child is out after 2 fails in a row (a clear starts the count again), and their best is the highest height they cleared. Each child's tries show on the event's list as chips (115 ✓, 120 ✗ ✗); a Recorder can take back a child's last try while it is at the bar now, and an older one is a lead's to change: a lead's Change on a child flips or takes back any try, with a comment and an audit note, and the server works out who is out again. Once a lead confirms an event's medals, recording stops until they reopen them; a lead's correction that would open a tie for a medal place is refused until then.
+_Avoid_: Level, rung, ladder
+
+**Try**:
+One jump a child makes at a Speed Bounce or Long Jump event, recorded as a count of jumps, a distance in cm, or a Foul. Each child has 2 tries and the best try counts; the highest best try wins, and the top 3 are shown live as tries come in. A recorder types the wristband number, then each try; a lead can correct a try, which leaves an audit note.
+_Avoid_: Attempt
+
+**Foul**:
+A try recorded with no value, because the child fouled: it uses up the try and counts for nothing. A child with two fouls has no mark and no place.
+_Avoid_: Fault, miss
 
 **Section**:
 The competition category a child competes in: Boy Beavers, Girl Beavers, Boy Cubs, Girl Cubs, Boy Scouts or Girl Scouts.
@@ -191,11 +215,11 @@ The number on a child's wristband, which identifies them for the whole of one Ol
 _Avoid_: Competitor number, attendee number, bib number
 
 **Volunteer**:
-A person helping run races in the Running Zone, often an Explorer aged 16 to 18.
+A person helping in the Running Zone (running races) or the Jumping Zone (recording jumps), often an Explorer aged 16 to 18.
 _Avoid_: Official, marshal, operator
 
 **Zone lead**:
-The volunteer in charge of the Running Zone on the day, who settles disputes and exceptions. More than one person can act as zone lead. Every zone lead is a lead.
+The volunteer in charge of a zone on the day, who settles disputes and exceptions. One lead code leads both zones, and a lead switches zone in the job sheet. More than one person can act as zone lead. Every zone lead is a lead.
 _Avoid_: Admin, race manager, supervisor
 
 **Lead**:
@@ -278,11 +302,11 @@ One part of a race as the race flow works it: Runners (check-in), Finishing orde
 _Avoid_: Job, stage (an event's), Positions
 
 **Role**:
-The step a person does on every race, chosen on their phone for the day: Start line (Runners), Finish line (Finishing order), Timer (Times), or Zone lead, who sees every step. Chosen on Join (or, when signing in by a name under Welcome back, on the job cards that follow) and switched from the job band (the full-width band below the top bar on Races and the Race screen, "Your role is FINISH LINE", one colour per role); Zone lead needs the lead code once per day. The screens call it a job on purpose ("What's your job today?", Switch job). The phone reports it to the server on Join and on every switch, so Signed in today shows a lead each person's role; it is the last one reported, cleared on Log out and on a new Olympics day, and it limits nothing (ADR 0007).
+The step a person does on every race, chosen on their phone for the day: Start line (Runners), Finish line (Finishing order), Timer (Times), or Zone lead, who sees every step. In the Jumping Zone the one volunteer job is Recorder (the app keeps it apart from a Role: it has no race step). Chosen on Join (or, when signing in by a name under Welcome back, on the job cards that follow) and switched from the job band (the full-width band below the top bar on Races and the Race screen, "Your role is FINISH LINE", one colour per role); Zone lead needs the lead code once per day. The screens call it a job on purpose ("What's your job today?", Switch job). The phone reports it to the server on Join and on every switch, so Signed in today shows a lead each person's role; it is the last one reported, cleared on Log out and on a new Olympics day, and it limits nothing (ADR 0007).
 _Avoid_: station, position
 
 **Job band**:
-The full-width band below the top bar on Races and the Race screen that names the person's role, "Your role is FINISH LINE", in one colour per role. Tapping it changes the role. It replaced the role chip at the top right.
+The full-width band below the top bar on Races and the Race screen that names the person's role, "Your role is FINISH LINE", in one colour per role. Tapping it changes the role, except a Jumping Zone volunteer's band, which only names Recorder, their one job. It replaced the role chip at the top right.
 _Avoid_: Role chip, job chip
 
 **Needs band**:

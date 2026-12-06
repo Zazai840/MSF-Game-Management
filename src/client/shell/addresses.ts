@@ -25,7 +25,7 @@ export type StageScreen=typeof stageScreens[number];
  */
 export type View={kind:'races'}|{kind:'race';id:string;step?:Step}|{kind:'results'}|{kind:'event';code:string;tab?:EventTab}
   |{kind:'race-page';code:string;raceId:string}|{kind:'tie';code:string;tieId:string;stage?:'no-final'}|{kind:'confirm-the-medals';code:string}|{kind:'stage';code:string;screen:StageScreen}|{kind:'runner';code:string;raceId:string;entryId:string;screen:RunnerScreen}|{kind:'race-action';code?:string;raceId:string;action:RaceAction}|{kind:'correction';code:string;raceId:string;action:RaceCorrection}|{kind:'day'}|{kind:'signed-in-today'}|{kind:'events'}|{kind:'olympics-password'}|{kind:'this-day'}|{kind:'day-export'}|{kind:'start-a-new-day'}
-  |{kind:'rename-event';code:string}|{kind:'new-event'};
+  |{kind:'rename-event';code:string}|{kind:'new-event'}|{kind:'jump-event';code:string}|{kind:'jump-tries';code:string};
 const part=encodeURIComponent;
 /**
  * The screen an address (path and query) opens; an address the app does not know opens Races. A tie opened from
@@ -51,6 +51,8 @@ export function viewAt(address:string):View {
     if(rest.length===3 && b==='ties') return {kind:'tie',code:a!,tieId:c!,...(new URLSearchParams(query).get('stage')==='no-final'?{stage:'no-final'} as const:{})};
     if(rest.length===6 && b==='races' && d==='runners' && runnerScreens.includes(f as RunnerScreen)) return {kind:'runner',code:a!,raceId:c!,entryId:e!,screen:f as RunnerScreen};
   }
+  if(first==='jumping' && rest.length===1) return {kind:'jump-event',code:a!};
+  if(first==='jumping' && rest.length===2 && b==='tries') return {kind:'jump-tries',code:a!};
   if(first==='day') {
     if(!rest.length) return {kind:'day'};
     if(rest.length===1 && a==='signed-in-today') return {kind:'signed-in-today'};
@@ -87,6 +89,8 @@ export function addressOf(view:View):string {
     case 'start-a-new-day': return '/day/start-a-new-day';
     case 'rename-event': return `/day/events/${part(view.code)}/rename`;
     case 'new-event': return '/day/events/new';
+    case 'jump-event': return `/jumping/${part(view.code)}`;
+    case 'jump-tries': return `/jumping/${part(view.code)}/tries`;
   }
 }
 /** Where the back arrow goes on a screen reached with no history (a reload of a typed address): one level up. */

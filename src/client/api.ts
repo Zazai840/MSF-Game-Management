@@ -1,4 +1,5 @@
-import { roles,type Role } from '../shared/race-flow.js';
+import { jobs,type Job } from '../shared/race-flow.js';
+import { zones,type Zone } from '../shared/day.js';
 import { onThisBuild } from './shell/updates.js';
 import { ApiFailure,StaleRequest } from '../shared/request-failure.js';
 const prefix = 'msf:';
@@ -10,6 +11,8 @@ const kept=[`${prefix}pass`,`${prefix}profiles`];
 const keptAfter:Record<string,string[]>={'new-day':kept,'password-changed':[`${prefix}profiles`],'signed-out':[`${prefix}profiles`],moved:kept};
 /** Home's last tab belongs to the phone, not the session, so it outlasts sign-ins. */
 const homeTabKey=`${prefix}home-tab`;
+/** The zone this phone worked last: like the Home tab it belongs to the phone, so Join offers it again after a log out. */
+const zoneKey=`${prefix}zone`;
 export type HomeTab='races'|'relays';
 /** The Home tab an event is listed on: Relays for a relay, Races for the rest. */
 export const homeTabOf=(event:{relay:boolean}):HomeTab=>event.relay?'relays':'races';
@@ -23,7 +26,7 @@ export const keepSeen=(path:string,value:unknown,at:string)=>{seen.set(path,{val
 // The session marker goes last: other tabs act on its storage event, so by then the rest is already gone.
 const erase=(keep:string[]=[])=>{
   seen.clear();
-  for(const key of Object.keys(localStorage)) if(key.startsWith(prefix) && !keep.includes(key) && key!==`${prefix}session` && key!==homeTabKey) localStorage.removeItem(key);
+  for(const key of Object.keys(localStorage)) if(key.startsWith(prefix) && !keep.includes(key) && key!==`${prefix}session` && key!==homeTabKey && key!==zoneKey) localStorage.removeItem(key);
   localStorage.removeItem(`${prefix}session`);
 };
 const token=()=>localStorage.getItem(`${prefix}token`);
@@ -61,9 +64,13 @@ export const phoneStorage = {
   // Anything but Relays reads as Races, the Hurdles tab an older build remembered too.
   homeTab:():HomeTab=>{try {return localStorage.getItem(homeTabKey)==='relays'?'relays':'races';} catch {return 'races';}},
   rememberHomeTab:(tab:HomeTab)=>{try {localStorage.setItem(homeTabKey,tab);} catch {/* the tab still switches; it is just not remembered */}},
+  /** The zone this phone works: Running on a phone that never chose one, or when storage fails. */
+  zone:():Zone=>{try {return zones.find(zone=>zone===localStorage.getItem(zoneKey))??'running';} catch {return 'running';}},
+  // Running is the default, so only another zone is stored: a running phone keeps nothing but its names after a log out.
+  rememberZone:(zone:Zone)=>{try {if(zone==='running') localStorage.removeItem(zoneKey);else localStorage.setItem(zoneKey,zone);} catch {/* the zone still switches; it is just not remembered */}},
   /** The job chosen for today on this phone (Start line, Finish line, Timer or Zone lead), or null before it is chosen. */
-  role:(day:string):Role|null=>{try {const held=JSON.parse(localStorage.getItem(`${prefix}role`)||'null');return held?.day===day && roles.includes(held.role)?held.role:null;} catch {return null;}},
-  rememberRole:(day:string,role:Role)=>{try {localStorage.setItem(`${prefix}role`,JSON.stringify({day,role}));} catch {/* the job still switches; it is just not remembered */}},
+  role:(day:string):Job|null=>{try {const held=JSON.parse(localStorage.getItem(`${prefix}role`)||'null');return held?.day===day && jobs.includes(held.role)?held.role:null;} catch {return null;}},
+  rememberRole:(day:string,role:Job)=>{try {localStorage.setItem(`${prefix}role`,JSON.stringify({day,role}));} catch {/* the job still switches; it is just not remembered */}},
   /** The races where this person has seen the usual-heat-size warning: it shows once per race. */
   warnedSize:(raceId:string)=>{try {return (JSON.parse(localStorage.getItem(`${prefix}warned-size`)||'[]') as string[]).includes(raceId);} catch {return false;}},
   rememberWarnedSize:(raceId:string)=>{try {const held=JSON.parse(localStorage.getItem(`${prefix}warned-size`)||'[]') as string[];localStorage.setItem(`${prefix}warned-size`,JSON.stringify([...held.slice(-50),raceId]));} catch {/* it may show again */}},
