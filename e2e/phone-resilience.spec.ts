@@ -78,7 +78,7 @@ test('a deployed version reloads the phone by itself',async({page},info)=>{
   try {
     // A deploy: a byte-changed worker on the server, and the server's build id on an API response no longer matching the phone's.
     await writeFile(workerPath,`${previous}\n// Deployed revision ${info.project.name}\n`);
-    await page.route('**/api/home',async route=>{
+    await page.route('**/api/home*',async route=>{
       const response=await route.fetch();
       await route.fulfill({response,headers:{...response.headers(),'x-build-id':'a newer build'}});
     },{times:1});
@@ -87,7 +87,7 @@ test('a deployed version reloads the phone by itself',async({page},info)=>{
     await expect(page.getByRole('navigation',{name:'Event type'})).toBeVisible();
     await expect(page.getByRole('button',{name:'New version, tap to reload'})).toHaveCount(0);
     // The phone now matches the server: the next Home read does not reload it again.
-    await page.waitForResponse('**/api/home');
+    await page.waitForResponse('**/api/home*');
     expect(loads).toBe(1);
   } finally {await writeFile(workerPath,previous);}
 });
