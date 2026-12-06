@@ -20,4 +20,14 @@ test('Home\'s poll answers who the phone is and a lead\'s To check count; its ev
   expect((await call(lead,'/api/home')).json().needsYou).toBe(0);
   await setup.order(volunteer,'R16',[3045]);await setup.times(volunteer,'R16',[3300]);await setup.submit(volunteer,'R16');
   expect((await call(lead,'/api/home')).json()).toMatchObject({needsYou:1,actionRequired:1});
+  // Intent: a jumping lead's Results badge leaves out running races (the saved race above is in Action required for the running zone only).
+  expect((await call(lead,'/api/home?zone=jumping')).json().actionRequired).toBe(0);
+});
+// Intent: a jumping lead's Day setup lists the day's jumping events only (J1-J12), and the running read keeps its own events.
+test('Day setup reads the zone a lead works: ?zone=jumping lists the jumping events and no running one',async()=>{
+  app=await createApp({databaseUrl:process.env.TEST_DATABASE_URL!,ownerPassword:'home-owner',resetTestDay:true});
+  const lead=(await (await signInOwner(app,'home-owner')).lead('Alex')).token;
+  const codes=async(url:string)=>((await call(lead,url)).json().events as Array<{code:string}>).map(event=>event.code);
+  expect(await codes('/api/day?zone=jumping')).toEqual(Array.from({length:12},(_,index)=>`J${index+1}`));
+  expect((await codes('/api/day')).some(code=>code.startsWith('J'))).toBe(false);
 });

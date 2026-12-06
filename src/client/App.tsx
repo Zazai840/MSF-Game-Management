@@ -21,6 +21,8 @@ import { JobCard,JobChoice,LeadCode,RoleSheet } from './races/RoleSheet.js';
 // A failed load (often an old page after a deploy) reloads the app; until then Opening Lead stays.
 const Lead = lazy(()=>import('./lead/Lead.js').catch(()=>{reloadApp();return new Promise<never>(()=>{});}));
 /** `role`: the role the server last heard from this phone today, or null. */
+/** The lead screens that are about running events only: the jumping zone has no such screen. */
+const runningOnly=new Set<View['kind']>(['race-page','tie','confirm-the-medals','stage','runner','race-action','correction','new-event']);
 interface HomeRead { phone:Phone; needsYou?:number; actionRequired?:number; role:Job|null }
 /** The address showing now: its path and query. */
 const address=()=>location.pathname+location.search;
@@ -55,7 +57,7 @@ export function App() {
   async function refresh() {
     const generation=++request.current;
     try {
-      const data = await api<HomeRead>('home');if(generation!==request.current) return;
+      const data = await api<HomeRead>(`home?zone=${phoneStorage.zone()}`);if(generation!==request.current) return;
       const previous=phoneStorage.dayId();
       if(previous && previous!==data.phone.dayId) {phoneStorage.newDay(data.phone.dayId);return;}
       phoneStorage.rememberDay(data.phone.dayId);setHome(data);setError(undefined);
@@ -106,7 +108,7 @@ export function App() {
     const visible=()=>{if (document.visibilityState === 'visible') void refresh();};
     document.addEventListener('visibilitychange',visible);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',visible);};
-  },[signedIn]);
+  },[signedIn,zone]);
   const dayId=home?.phone.dayId,isLead=!!home && home.phone.level!=='Volunteer';
   // The job comes back from the phone for today. A lead starts as Zone lead; one no longer a lead chooses again.
   useEffect(()=>{
@@ -154,7 +156,8 @@ export function App() {
     if(view.kind==='jump-tries') return <Screen screen="Jumping">{/* its own bar: the event's name and a back arrow */}<JumpTries key={view.code} code={view.code} job={job} avatar={avatar} onBack={()=>(entryBack()?history.back():go({kind:'races'},{replace:true}))} onRole={zone==='jumping' && !isLead?undefined:()=>setRoleSheet(true)}/>{sheet}</Screen>;
     // A High Jump event's screen; in the running zone (a typed address) it falls back to Races below.
     if(zone==='jumping' && view.kind==='jump-event') return <Screen screen="High Jump"><HighJump key={view.code} code={view.code} role={job} avatar={avatar} onBack={toRaces} onRole={isLead?()=>setRoleSheet(true):undefined}/>{sheet}</Screen>;
-    if(zone==='jumping' && (view.kind==='races' || view.kind==='race')) return <Screen screen="Jumping" wide>{bar}<JumpingHome lead={job==='lead'} onOpen={(code,tries)=>go({kind:tries?'jump-tries':'jump-event',code})}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
+    // A running lead address typed in the jumping zone opens Jumps Home: no race, heat, tie or running correction shows there.
+    if(zone==='jumping' && (view.kind==='races' || view.kind==='race' || runningOnly.has(view.kind))) return <Screen screen="Jumping" wide>{bar}<JumpingHome lead={job==='lead'} onOpen={(code,tries)=>go({kind:tries?'jump-tries':'jump-event',code})}/>{isLead && <LeadsBar current="Races" actionRequired={home.actionRequired} onOpen={next=>go(next)}/>}{sheet}</Screen>;
     if(view.kind==='races' || view.kind==='race' || view.kind==='jump-event') {
       // Only the jumping zone has the Recorder job and it took the branch above, so the race screens never see it. Lead screens take any job.
       if(job==='recorder') return <JoinJob avatar={avatar} zone={zone} onChoose={choose} onLead={refresh}/>;

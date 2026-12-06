@@ -5,15 +5,15 @@ import { actions, newDay, Refusal } from '../access/permissions.js';
 import { resultsSnapshot } from '../results/read.js';
 import { readEvents } from './events.js';
 import { changeDay, eventName, eventDetails, eventFormat, thisDayChange } from './mutations.js';
-import { formats,zones,type FormatLock,type SetupEvent } from '../../shared/day.js';
+import { formats,zones,type FormatLock,type SetupEvent,type Zone } from '../../shared/day.js';
 import { medalsDecided,type EventPhase } from '../../shared/event-phase.js';
 /** The day's events with what the format switch needs: the live final or decided medals that lock it, and the races run. */
-async function setupEvents(client:pg.PoolClient,dayId:string):Promise<SetupEvent[]> {
+async function setupEvents(client:pg.PoolClient,dayId:string,zone:Zone):Promise<SetupEvent[]> {
   const details=new Map((await client.query(`SELECT e.id,e.phase,
       EXISTS(SELECT 1 FROM races r WHERE r.event_id=e.id AND r.kind='final' AND NOT r.deleted) AS final,
       COALESCE((SELECT array_agg(r.number ORDER BY r.number) FROM races r WHERE r.event_id=e.id AND r.kind<>'final' AND NOT r.deleted),'{}') AS races
     FROM events e WHERE e.day_id=$1`,[dayId])).rows.map(row=>[row.id,row]));
-  return (await readEvents(client,false,dayId)).map(event=>{
+  return (await readEvents(client,false,dayId,zone)).map(event=>{
     const row=details.get(event.id);
     return {...event,formatLock:formatLock(row.phase,row.final),races:row.races};
   });
@@ -30,10 +30,10 @@ export function dayRoutes(app: FastifyInstance, pool: pg.Pool) {
     const zone=zones.find(zone=>zone===(request.query as {zone?:string}).zone)??'running';
     return {events:await readEvents(pool,true,phone.dayId,zone)};
   });
-  action('GET', '/api/day', 'Lead', (_request,_reply,phone) => resultsSnapshot(pool,phone.dayId,async client=>{
+  action('GET', '/api/day', 'Lead', (request,_reply,phone) => resultsSnapshot(pool,phone.dayId,async client=>{
     const day = (await client.query('SELECT lead_code,revision,exported_at,exported_revision,year,region,day_number,(SELECT password FROM olympics_settings) AS olympics_password FROM olympics_days WHERE id=$1',[phone.dayId])).rows[0];
     if(!day) throw newDay();
-    return {olympicsPassword: day.olympics_password, leadCode: day.lead_code, revision:Number(day.revision), exportedAt:day.exported_at?.toISOString()??null, exportedRevision:day.exported_revision===null?null:Number(day.exported_revision), year:day.year, region:day.region, dayNumber:day.day_number, events:await setupEvents(client,phone.dayId)};
+    return {olympicsPassword: day.olympics_password, leadCode: day.lead_code, revision:Number(day.revision), exportedAt:day.exported_at?.toISOString()??null, exportedRevision:day.exported_revision===null?null:Number(day.exported_revision), year:day.year, region:day.region, dayNumber:day.day_number, events:await setupEvents(client,phone.dayId,zones.find(zone=>zone===(request.query as {zone?:string}).zone)??'running')};
   }));
   action('POST','/api/day/this-day','Lead',async(request,_reply,phone)=>{
     const {column,value}=thisDayChange(request.body);

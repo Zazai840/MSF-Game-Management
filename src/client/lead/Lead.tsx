@@ -29,23 +29,23 @@ const daySetup:Record<DayView['kind'],string>={day:'Day setup','this-day':'This 
  * race's issues on the race itself, so there is no Dashboard or To check list.
  */
 export default function Lead({view,target,onOpen,onBack,onChanged}:{view:LeadView;target?:ResultsTarget;onOpen:(view:View,options?:{replace?:boolean;over?:boolean})=>void;onBack:(levels?:1|2)=>void;onChanged:()=>void}) {
+  const zone=useContext(ZoneContext),dayPath=zone==='jumping'?'day?zone=jumping':'day';
   // Day setup seen before opens at once with what it showed last (api.ts, lastSeen), and reads again behind it.
-  const [day,setDay] = useState<DayRead|null>(()=>lastSeen<DayRead>('day')?.value??null);
+  const [day,setDay] = useState<DayRead|null>(()=>lastSeen<DayRead>(dayPath)?.value??null);
   const [phones,setPhones] = useState<number|null>(()=>lastSeen<number>('day/phones')?.value??null);
   const [error,setError] = useState<unknown>(null);
-  const [updated,setUpdated] = useState(()=>lastSeen('day')?.at??'');
-  const zone=useContext(ZoneContext);
+  const [updated,setUpdated] = useState(()=>lastSeen(dayPath)?.at??'');
   const kind=view.kind,section=kind in daySetup?daySetup[kind as DayView['kind']]:null;
   async function refresh() {
     try {
       if(!section) return;
-      const [read,signedIn]=await Promise.all([api<DayRead>('day'),kind==='day'?api<PhonesRead>('day/phones'):null]),at=clockWithSeconds(new Date());
+      const [read,signedIn]=await Promise.all([api<DayRead>(dayPath),kind==='day'?api<PhonesRead>('day/phones'):null]),at=clockWithSeconds(new Date());
       if(signedIn) {setPhones(signedIn.phones.length);keepSeen('day/phones',signedIn.phones.length,at);}
-      setDay(read);keepSeen('day',read,at);
+      setDay(read);keepSeen(dayPath,read,at);
       setUpdated(at); setError(null);
     } catch (error) { if(error instanceof StaleRequest) return;setError(error); }
   }
-  useEffect(()=>{if(!section) return;void refresh();const timer=window.setInterval(()=>{if(document.visibilityState==='visible') void refresh();},5000);return()=>clearInterval(timer);},[section]);
+  useEffect(()=>{if(!section) return;void refresh();const timer=window.setInterval(()=>{if(document.visibilityState==='visible') void refresh();},5000);return()=>clearInterval(timer);},[section,dayPath]);
   if(kind==='olympics-password') return <ChangePassword/>;
   if(view.kind==='tie') return <Tie key={addressOf(view)} code={view.code} tieId={view.tieId} stage={view.stage} onBack={()=>onBack()}/>;
   if(view.kind==='confirm-the-medals' || view.kind==='stage') return <ConfirmTheMedals key={addressOf(view)} code={view.code} screen={view.kind==='stage'?view.screen:undefined} onOpen={onOpen} onBack={()=>onBack()}/>;
