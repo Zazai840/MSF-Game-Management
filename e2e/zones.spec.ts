@@ -5,16 +5,15 @@ const pickZone=(page:Page,zone:'Running'|'Jumping')=>press(zoneGroup(page).getBy
 const header=(page:Page)=>page.getByRole('banner');
 const jumpingCards=(page:Page)=>page.getByRole('article');
 const jumpingPurple='rgb(199, 125, 250)';
-test('Join offers Running and Jumping, and a Jumping join lands on the Jumping Zone with its one job, Recorder, and the 12 events',async({page},info)=>{
+test('Join offers Running and Jumping, and a Jumping join lands on the Jumping Zone with no job question, as Recorder, and the 12 events',async({page},info)=>{
   await page.goto('/');
   await expect(page.getByRole('heading',{level:1,name:'Join the Running Zone'})).toBeVisible();
   await expect(zoneGroup(page).getByRole('radio')).toHaveText([/^Running/,/^Jumping/]);
   await expect(zoneGroup(page).getByRole('radio',{name:/^Running/})).toHaveAttribute('aria-checked','true');
   await pickZone(page,'Jumping');
   await expect(page.getByRole('heading',{level:1,name:'Join the Jumping Zone'})).toBeVisible();
-  const jobs=page.getByRole('radiogroup',{name:"What's your job today?"}).getByRole('radio');
-  await expect(jobs).toHaveText([/^Recorder/]);
-  await expect(jobs.first()).toHaveAttribute('aria-checked','true');
+  // Recorder is the only job, so Join asks no job question (asked by the zone's owner: one option needs no choice).
+  await expect(page.getByRole('radiogroup',{name:"What's your job today?"})).toHaveCount(0);
   // One job, so nothing to switch: Join does not say "switch job".
   await expect(page.getByText('Zone lead? Type your lead code as the password.',{exact:true})).toBeVisible();
   await expect(page.getByText(/switch job/i)).toHaveCount(0);
