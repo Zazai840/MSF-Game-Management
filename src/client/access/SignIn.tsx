@@ -34,7 +34,7 @@ function Join({onSignedIn}:{onSignedIn:(result:SignedIn)=>void}) {
   const pass=phoneStorage.pass(),held=()=>profiles.map(({id,secret})=>({id,secret}));
   /** Signs in, then keeps the zone and the job for today on this phone (a lead is Zone lead): signing in clears the last session's. */
   const enter=(result:SignedIn,role:Job|null)=>{phoneStorage.rememberZone(zone);onSignedIn(result);if(role) phoneStorage.rememberRole(result.phone.dayId,role);};
-  // Jumping has one volunteer job, so it is chosen with the zone.
+  // Jumping has one volunteer job, so it is chosen with the zone and Join asks no job question.
   const chosenJob=zone==='jumping'?'recorder':job;
   // "Choose your job" sits under the job cards, a taken name's question under the Full name box, every other refusal under the Password box.
   const [refused,setRefused]=useState<'job'|'taken'|null>(null),[someoneElse,setSomeoneElse]=useState(false);
@@ -74,8 +74,8 @@ function Join({onSignedIn}:{onSignedIn:(result:SignedIn)=>void}) {
         <div className="rz-field rz-field--text"><label className="rz-field__label" htmlFor="join-code">Password</label>
           <input className="rz-field__input" id="join-code" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" value={code} onChange={event=>setCode(event.target.value)} required/></div>
         {join.error && !refused && <div ref={refusal}><Callout message={join.error}/></div>}
-        <fieldset style={{border:0,margin:0,padding:0,display:'flex',flexDirection:'column',gap:10}}><legend className="rz-field__label" style={{marginBottom:6,padding:0}}>What's your job today?</legend>
-          <JobChoice role={chosenJob} zone={zone} label="What's your job today?" onChoose={next=>{setJob(next);if(refused==='job') join.setError('');}}/></fieldset>
+        {zone==='running' && <fieldset style={{border:0,margin:0,padding:0,display:'flex',flexDirection:'column',gap:10}}><legend className="rz-field__label" style={{marginBottom:6,padding:0}}>What's your job today?</legend>
+          <JobChoice role={chosenJob} zone={zone} label="What's your job today?" onChoose={next=>{setJob(next);if(refused==='job') join.setError('');}}/></fieldset>}
         {join.error && refused==='job' && <div ref={refusal}><Callout message={join.error}/></div>}
         <p className="rz-field__hint">{switchJobLine(zone)} Zone lead? Type your lead code as the password.</p>
       </form>
