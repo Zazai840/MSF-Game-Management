@@ -5,7 +5,7 @@ import { cardProblems,finalMade,finalToMake,groupStatus,leadCardLine,leadSection
 import { api,homeTabOf,StaleRequest,type HomeTab } from '../api.js';
 import { failureLine } from '../../shared/request-failure.js';
 import { racesLive,useLive } from '../live.js';
-import { Callout,CodeTag,FinalReasonButton,FinalSheet,HeatChips,Icon,Opening } from './parts.js';
+import { Callout,CodeTag,FinalReasonButton,FinalSheet,HeatChips,Icon,Opening,raceTitles } from './parts.js';
 import { SlidingTabs } from './SlidingTabs.js';
 import { UpdatedAt } from './UpdatedAt.js';
 import { useScreenName } from '../shell/addresses.js';
@@ -45,6 +45,7 @@ export function RacesHome({tab,onTab,role,gone,onRace,onResults}:{tab:HomeTab;on
   const issues=useLeadItems(role==='lead');
   useScreenName('Races');
   const all=snapshot?.groups||[],groups=all.filter(group=>homeTabOf(group.event)===tab);
+  for(const group of all) for(const race of group.races) raceTitles.set(race.id,{title:eventTitle(group.event),code:group.event.code});
   const finalFor=all.find(group=>group.event.code===confirming);
   async function make(choice:Required<NewRaceChoice>) {
     setFailure('');
@@ -75,7 +76,7 @@ export function RacesHome({tab,onTab,role,gone,onRace,onResults}:{tab:HomeTab;on
     <EventTabs tab={tab} onTab={onTab}/>
     <main className="rz-main rz-main--cards">
       {gone && <Callout status message={gone}/>}
-      {!snapshot?error?<Callout message={error}/>:<Opening/>:error && <p className="rz-note" role="status">{error}</p>}
+      {!snapshot?error?<Callout message={error}/>:<Opening shape="cards"/>:error && <p className="rz-note" role="status">{error}</p>}
       {snapshot && !groups.some(group=>group.races.length) && <p className="rz-empty">{tab==='relays'?'No relays yet. Tap New relay when a relay lines up.':'No races yet. Tap New race when a race lines up.'}</p>}
       {sections.ready.length>0 && <><h2 className="rz-section">{role==='lead'?'Action required':'Ready for you'}</h2>{sections.ready.map(card)}</>}
       {sections.inProgress.length>0 && <><h2 className="rz-section">In progress</h2>{sections.inProgress.map(card)}</>}

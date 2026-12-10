@@ -2,7 +2,7 @@ import { useId,useState,type FormEvent } from 'react';
 import { dayNumbers, exportBehind, exportStatus, regions, thisDayChosen, thisDayYears, type DayRead, type ThisDay as ThisDayRead } from '../../shared/day.js';
 import { api,apiDownload,phoneStorage,startNewDay } from '../api.js';
 import { useToast } from '../races/Toast.js';
-import { DockedFooter,ErrorCallout,Icon,Sheet } from '../races/parts.js';
+import { Pending,DockedFooter,ErrorCallout,Icon,Sheet } from '../races/parts.js';
 import { LeadHeader } from './LeadHeader.js';
 import type { View } from '../shell/addresses.js';
 import { toastLine } from '../../shared/toast-lines.js';
@@ -67,7 +67,7 @@ function NewLeadCode({code,onClose,onChanged,onSaved}:{code:string;onClose:()=>v
     {error!==null && <ErrorCallout error={error} action="save"/>}
     <div className="rz-sheet__pair">
       <button type="button" className="rz-btn" onClick={onClose}>Keep {code}</button>
-      <button type="button" className="rz-btn rz-btn--danger" aria-disabled={busy || undefined} onClick={()=>void make()}>Make a new lead code</button>
+      <button type="button" className="rz-btn rz-btn--danger" aria-disabled={busy || undefined} onClick={()=>void make()}><Pending busy={busy}>{'Make a new lead code'}</Pending></button>
     </div>
   </Sheet>;
 }
@@ -91,7 +91,7 @@ export function DayExport({day,onChanged}:{day:DayRead;onChanged:()=>Promise<voi
   return <section className="rz-codecard" aria-label="Day export">
     <p className="rz-codecard__text">Excel file of today's results for the scoring workbook. <span>{exportStatus(day)}</span></p>
     {error!==null && <ErrorCallout error={error} action="read"/>}
-    <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={busy} onClick={()=>void download()}>{busy?'Please wait…':'Download day export'}</button>
+    <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={busy} onClick={()=>void download()}><Pending busy={busy} words={'Please wait…'}>{'Download day export'}</Pending></button>
   </section>;
 }
 
@@ -113,7 +113,7 @@ export function NewDay() {
       <div className="rz-field rz-field--text"><label className="rz-field__label" htmlFor={`${id}-typed`}>Type NEW DAY to confirm</label>
         <input className="rz-field__input" id={`${id}-typed`} value={typed} onChange={event=>setTyped(event.target.value)} autoComplete="off" autoCapitalize="characters"/></div>
       {error!==null && <ErrorCallout error={error} action="read"/>}
-      <button className="rz-btn rz-btn--danger rz-btn--block" disabled={busy || typed!=='NEW DAY'}>Start a new day</button>
+      <button className="rz-btn rz-btn--danger rz-btn--block" disabled={busy || typed!=='NEW DAY'}><Pending busy={busy}>{'Start a new day'}</Pending></button>
     </form>
   </section>;
 }
@@ -172,6 +172,6 @@ export function ChangePassword() {
       {error!==null && <ErrorCallout error={error} action="save"/>}
     </main>
     <DockedFooter>{reason && <p className="rz-footer__reason">{reason}</p>}
-      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={reason || busy?true:undefined} onClick={()=>void change()}>Change password</button></DockedFooter>
+      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={reason || busy?true:undefined} onClick={()=>void change()}><Pending busy={busy}>{'Change password'}</Pending></button></DockedFooter>
   </>}/>;
 }

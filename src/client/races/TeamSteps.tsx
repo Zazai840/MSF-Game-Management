@@ -7,7 +7,7 @@ import { isTeamEntry } from '../../shared/races.js';
 import { childCount,legCheck,legsText,runsShortLine,stillToRun,teamCount,teamListOf,type RelayTeam,type TeamLeg } from '../../shared/teams.js';
 import { SortableList } from '../flow/SortableList.js';
 import type { ChangeReason } from '../../shared/rulings.js';
-import { Callout,DockedFooter,Icon,Sheet } from './parts.js';
+import { Pending,Callout,DockedFooter,Icon,Sheet } from './parts.js';
 import { useReason } from './ReasonSheet.js';
 import { toastLine } from '../../shared/toast-lines.js';
 import { CallUp,DigitsField,KeepFocus,useTapQueue,type StepProps } from './Steps.js';
@@ -99,7 +99,7 @@ function useLegBox(read:RaceFlowRead,flow:StepProps['flow'],legsOf:(teamId:strin
   /** The docked footer while a leg is being changed. */
   const changeFooter=<div className="rz-footer__pair">
     <button type="button" className="rz-btn" onClick={cancel}>Cancel</button>
-    <KeepFocus className="rz-btn rz-btn--primary" disabled={!typed || !!held || saves.busy} onClick={()=>void saveChange()}>Save</KeepFocus>
+    <KeepFocus className="rz-btn rz-btn--primary" disabled={!typed || !!held || saves.busy} onClick={()=>void saveChange()}><Pending busy={saves.busy}>{'Save'}</Pending></KeepFocus>
   </div>;
   return {saves,typed,setTyped,held,setHeld,fix,said,setSaid,change,problem,saveChange,chip,changedCallout,changeField,changeFooter,reasonSheet:why.sheet};
 }
@@ -153,7 +153,7 @@ function useNewTeam(read:RaceFlowRead,box:ReturnType<typeof useLegBox>,onSaved:(
   const field=(hint:string)=><DigitsField id="leg" label={`${ordinal(at+1)} leg wristband`} value={typed} held={!!held} onRelease={fix} busy={saves.busy} warn={!!held}
     onChange={digits=>{setTyped(digits);setSaid('');}} onEnter={()=>void next()} selectKey={fixing===null?undefined:`typed-${fixing}`} hint={hint}/>;
   const short=legs.length>0 && !typed && fixing===null && <KeepFocus className="rz-btn rz-btn--small rz-legrow__short" disabled={saves.busy} onClick={()=>void save(legs,kept)}>Save Team {number} with {legs.length}</KeepFocus>;
-  const nextButton=<KeepFocus className="rz-btn rz-btn--primary" disabled={!typed || !!held || saves.busy} onClick={()=>void next()}>{legs.length===3 && fixing===null?`Save Team ${number}`:'Next'}</KeepFocus>;
+  const nextButton=<KeepFocus className="rz-btn rz-btn--primary" disabled={!typed || !!held || saves.busy} onClick={()=>void next()}><Pending busy={saves.busy}>{legs.length===3 && fixing===null?`Save Team ${number}`:'Next'}</Pending></KeepFocus>;
   return {legs,next,question,row,field,short,nextButton,reasonSheet:why.sheet};
 }
 /**
@@ -292,7 +292,7 @@ export function TeamAttendance({read,flow,onDone,locked}:StepProps) {
       {!locked && !change && placeFree(final) && <button type="button" className="rz-btn rz-btn--block" onClick={()=>{box.setSaid('');setAdding(true);}}>+ Team</button>}
       {box.reasonSheet}
       {asking && unmarked.length>0 && <div ref={ask}><Callout message={`${andList(unmarked.map(item=>`Team ${item.team.number}`))} ${unmarked.length===1?'is':'are'} not marked. Record them absent?`}
-        actions={<><button type="button" className="rz-btn" onClick={()=>setAsking(false)}>Go back</button><button type="button" className="rz-btn rz-btn--primary" disabled={flow.busy} onClick={()=>void recordAbsent()}>Record them absent</button></>}/></div>}
+        actions={<><button type="button" className="rz-btn" onClick={()=>setAsking(false)}>Go back</button><button type="button" className="rz-btn rz-btn--primary" disabled={flow.busy} onClick={()=>void recordAbsent()}><Pending busy={flow.busy}>Record them absent</Pending></button></>}/></div>}
     </main>
     {!locked && <DockedFooter>{change?box.changeFooter:<button type="button" className="rz-btn rz-btn--display rz-btn--block" disabled={!here || flow.busy} onClick={()=>unmarked.length?setAsking(true):onDone('runners')}>{doneButtons.runners}</button>}</DockedFooter>}
   </>;

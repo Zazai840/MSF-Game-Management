@@ -7,7 +7,7 @@ import { digitsOnly } from '../flow/NumberBox.js';
 import { useSubmit } from '../flow/useSubmit.js';
 import { useLive } from '../live.js';
 import { useScreenName } from '../shell/addresses.js';
-import { Callout,DockedFooter,Icon,JobBand,Opening,RaceBar,Sheet,Star } from './parts.js';
+import { Pending,Callout,DockedFooter,Icon,JobBand,Opening,RaceBar,Sheet,Star } from './parts.js';
 import { DigitsField,KeepFocus } from './Steps.js';
 /**
  * The tries screen of a Speed Bounce or Long Jump event: the live top 3, the box for the next wristband or try, and every
@@ -19,7 +19,7 @@ export function JumpTries({code,job,avatar,onBack,onRole}:{code:string;job:Job;a
   useScreenName(snapshot?eventTitle(snapshot.event):'Jumping');
   const lead=job==='lead';
   const bar=<><RaceBar title={snapshot?eventTitle(snapshot.event):'Jumping'} code={snapshot?.event.code??''} role={job} onBack={onBack}>{avatar}</RaceBar><JobBand role={job} onOpen={onRole}/></>;
-  if(!snapshot) return <>{bar}<main className="rz-main">{error?<Callout message={error}/>:<Opening/>}</main></>;
+  if(!snapshot) return <>{bar}<main className="rz-main">{error?<Callout message={error}/>:<Opening shape="body"/>}</main></>;
   if(!recordsTries(snapshot.event.measure)) return <>{bar}<main className="rz-main"><Callout message={`${snapshot.event.name} is not recorded by tries`}/></main></>;
   return <>{bar}<TriesBody read={snapshot} lead={lead} error={error} onRead={offer}/></>;
 }
@@ -89,7 +89,7 @@ function TriesBody({read,lead,error,onRead}:{read:JumpingRead;lead:boolean;error
     <DockedFooter>{active
       ?<div className="rz-footer__pair">
         <KeepFocus className="rz-btn" disabled={held!==null || saving.busy} onClick={()=>void save(null)}>Foul</KeepFocus>
-        <KeepFocus className="rz-btn rz-btn--primary" disabled={!typed || saving.busy} onClick={()=>void save(Number(value))}>{saving.busy?'Saving…':`Save try ${n}`}</KeepFocus>
+        <KeepFocus className="rz-btn rz-btn--primary" disabled={!typed || saving.busy} onClick={()=>void save(Number(value))}><Pending busy={saving.busy} words={'Saving…'}>{`Save try ${n}`}</Pending></KeepFocus>
       </div>
       :<KeepFocus className="rz-btn rz-btn--primary rz-btn--block" disabled={!band || held!==null} onClick={()=>next()}>Next</KeepFocus>}
     </DockedFooter>
@@ -153,7 +153,7 @@ function CorrectSheet({event,entry,onSaved,onClose}:{event:JumpingRead['event'];
     <div className="rz-sheet__pair">
       <button type="button" className="rz-btn" onClick={onClose}>Cancel</button>
       <button type="button" className="rz-btn rz-btn--primary" disabled={!ready || submit.busy} onClick={()=>void submit.submit(async()=>onSaved(await api<JumpingRead>(`jumping/${encodeURIComponent(event.code)}/correct`,
-        {wristband:entry.wristband,tries:changes,...(renumbered?{number:Number(number)}:{}),...(comment.trim()?{comment}:{})})))}>{submit.busy?'Saving…':'Save'}</button>
+        {wristband:entry.wristband,tries:changes,...(renumbered?{number:Number(number)}:{}),...(comment.trim()?{comment}:{})})))}><Pending busy={submit.busy} words={'Saving…'}>{'Save'}</Pending></button>
     </div>
   </Sheet>;
 }

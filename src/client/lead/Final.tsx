@@ -9,7 +9,7 @@ import type { RaceEntry } from '../../shared/races.js';
 import { entryNoun } from '../../shared/teams.js';
 import { toastLine } from '../../shared/toast-lines.js';
 import { useToast } from '../races/Toast.js';
-import { Callout,ErrorCallout,Star } from '../races/parts.js';
+import { Pending,Callout,ErrorCallout,Star } from '../races/parts.js';
 import { resultAuditNotes } from '../../shared/result-notes.js';
 import { clock } from '../../shared/clock.js';
 import type { AuditNote } from '../../shared/rulings.js';
@@ -52,7 +52,7 @@ export function Final({event,final,notes,onSaved,onRunner}:{event:DayEvent;final
     {error!==null && <ErrorCallout error={error} action="save"/>}
     {/* A heat fix changed who qualifies: said first, with its one button, until the finishing order is recorded. */}
     {change && <Callout status message={<><strong>A heat fix changed the line-up.</strong> {lineUpChangeLine(change.leaving.map(entry=>who(finalist(entry.finalEntryId,entry.runner)??{wristband:entry.heatWristband})),change.joining.map(row=>resultName(row)))}.</>}
-      actions={<button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void updateLineUp(change.leaving.map(entry=>entry.finalEntryId),change.joining.map(row=>row.entryId))}>{busy?'Saving…':'Update the line-up'}</button>}/>}
+      actions={<button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void updateLineUp(change.leaving.map(entry=>entry.finalEntryId),change.joining.map(row=>row.entryId))}><Pending busy={busy} words={'Saving…'}>{'Update the line-up'}</Pending></button>}/>}
     {final.leaderboard.length?<ol className="rz-lead-rows" aria-label="Final leaderboard">{final.leaderboard.map(row=><li key={row.entryId}>
       <button type="button" className="rz-lead-row" aria-label={`${resultLabel(row)} · Final`} onClick={()=>onRunner(row)}>
         <span className="rz-lead-row__place">{row.medalPlace?<span className="rz-lead-row__medal"><Star/><span>{row.position}</span></span>:row.position?ordinal(row.position):'-'}</span>
@@ -72,7 +72,7 @@ export function Final({event,final,notes,onSaved,onRunner}:{event:DayEvent;final
       </div></details>
     {/* Only while a place is free: once an added runner or team fills it, there is nothing to say about a call-up. */}
     {placeFree(final) && final.vacancy && <>{next
-      ?<button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void callUp({expectedHeatEntryId:next.entryId},resultName(next))}>{busy?'Saving…':callUpLabel(resultName(next),next.position!)}</button>
+      ?<button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void callUp({expectedHeatEntryId:next.entryId},resultName(next))}><Pending busy={busy} words={'Saving…'}>{callUpLabel(resultName(next),next.position!)}</Pending></button>
       :<p className="rz-empty">No further ranked heat {entryNoun(event.relay)} to call up.</p>}
       <p className="rz-empty">The final can run short.</p></>}
   </>;

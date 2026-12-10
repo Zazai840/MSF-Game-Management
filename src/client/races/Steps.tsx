@@ -15,7 +15,7 @@ import { SortableList } from '../flow/SortableList.js';
 import { wrongTimesByPlace } from '../flow/WrongTime.js';
 import { useTimeRefusal } from '../flow/useTimeRefusal.js';
 import { useWristbandEntry } from './wristband-entry.js';
-import { Callout,DockedFooter,Icon } from './parts.js';
+import { Pending,Callout,DockedFooter,Icon } from './parts.js';
 import { useReason } from './ReasonSheet.js';
 import { capitalised } from '../../shared/teams.js';
 import type { DayEvent } from '../../shared/day.js';
@@ -104,7 +104,7 @@ function AddNumberScreen({meta,question,entry,section,busy,error,onCancel,childr
     </main>
     <DockedFooter><div className="rz-footer__pair">
       <button type="button" className="rz-btn" onClick={onCancel}>Cancel</button>
-      <KeepFocus className="rz-btn rz-btn--primary" disabled={!entry.current || entry.held || entry.checking || busy} onClick={()=>void entry.next()}>{entry.checking?'Checking…':'Add runner'}</KeepFocus>
+      <KeepFocus className="rz-btn rz-btn--primary" disabled={!entry.current || entry.held || entry.checking || busy} onClick={()=>void entry.next()}><Pending busy={entry.checking} words={'Checking…'}>{'Add runner'}</Pending></KeepFocus>
     </div></DockedFooter>
   </>;
 }
@@ -170,10 +170,10 @@ export function StartLine({read,flow,onDone,locked}:StepProps) {
     </main>
     {!locked && <DockedFooter>{target?<div className="rz-footer__trio rz-footer__trio--two">
       <button type="button" className="rz-btn" onClick={cancel}>Cancel</button>
-      <KeepFocus className="rz-btn rz-btn--primary" disabled={!change.current || change.held || change.checking} onClick={save}>{change.checking?'Checking…':'Save'}</KeepFocus>
+      <KeepFocus className="rz-btn rz-btn--primary" disabled={!change.current || change.held || change.checking} onClick={save}><Pending busy={change.checking} words={'Checking…'}>{'Save'}</Pending></KeepFocus>
     </div>:<div className="rz-footer__pair">
       <button type="button" className="rz-btn" disabled={!count || writes.sending} onClick={()=>onDone('runners')}>{doneButtons.runners}</button>
-      <KeepFocus className="rz-btn rz-btn--primary" disabled={!entry.current || entry.held || entry.checking} onClick={()=>void entry.next()}>{entry.checking?'Checking…':'Next'}</KeepFocus>
+      <KeepFocus className="rz-btn rz-btn--primary" disabled={!entry.current || entry.held || entry.checking} onClick={()=>void entry.next()}><Pending busy={entry.checking} words={'Checking…'}>{'Next'}</Pending></KeepFocus>
     </div>}</DockedFooter>}
   </>;
 }
@@ -194,7 +194,7 @@ export function CallUp({read,flow}:Pick<StepProps,'read'|'flow'>) {
     } catch(failure) {flow.setError(failureLine(failure,'save'));}
     finally {setBusy(false);}
   }
-  return <button type="button" className="rz-btn rz-btn--block" disabled={busy || flow.busy} onClick={()=>void send(callUp)}>{busy?'Saving…':callUpLabel(callUp.who,callUp.position)}</button>;
+  return <button type="button" className="rz-btn rz-btn--block" disabled={busy || flow.busy} onClick={()=>void send(callUp)}><Pending busy={busy} words={'Saving…'}>{callUpLabel(callUp.who,callUp.position)}</Pending></button>;
 }
 /**
  * A final's start line: every finalist unmarked at first, each row with Here and Absent; tapping a lit mark again
@@ -271,11 +271,11 @@ function Attendance({read,flow,onDone,locked}:StepProps) {
       {!locked && !changing && placeFree(final) && <button type="button" className="rz-btn rz-btn--block" disabled={flow.busy} onClick={()=>{flow.setError('');setAdding(true);}}>+ Runner</button>}
       {replaceWhy.sheet}
       {asking && unmarked.length>0 && <div ref={ask}><Callout message={`${andList(unmarked.map(entry=>String(entry.wristband)))} ${unmarked.length===1?'is':'are'} not marked. Record them absent?`}
-        actions={<><button type="button" className="rz-btn" onClick={()=>setAsking(false)}>Go back</button><button type="button" className="rz-btn rz-btn--primary" disabled={flow.busy} onClick={()=>void recordAbsent()}>Record them absent</button></>}/></div>}
+        actions={<><button type="button" className="rz-btn" onClick={()=>setAsking(false)}>Go back</button><button type="button" className="rz-btn rz-btn--primary" disabled={flow.busy} onClick={()=>void recordAbsent()}><Pending busy={flow.busy}>Record them absent</Pending></button></>}/></div>}
     </main>
     {!locked && <DockedFooter>{changing?<div className="rz-footer__trio rz-footer__trio--two">
       <button type="button" className="rz-btn" onClick={cancel}>Cancel</button>
-      <KeepFocus className="rz-btn rz-btn--primary" disabled={!replaceBox.current || replaceBox.held || replaceBox.checking || flow.busy} onClick={save}>{replaceBox.checking?'Checking…':'Save'}</KeepFocus>
+      <KeepFocus className="rz-btn rz-btn--primary" disabled={!replaceBox.current || replaceBox.held || replaceBox.checking || flow.busy} onClick={save}><Pending busy={replaceBox.checking} words={'Checking…'}>{'Save'}</Pending></KeepFocus>
     </div>:<button type="button" className="rz-btn rz-btn--display rz-btn--block" disabled={!here || flow.busy} onClick={()=>unmarked.length?setAsking(true):onDone('runners')}>{doneButtons.runners}</button>}</DockedFooter>}
   </>;
 }
@@ -381,7 +381,7 @@ export function FinishLine({read,flow,onDone,locked}:StepProps) {
         {picker}
       </main>
       {!locked && <DockedFooter>
-        <button type="button" className="rz-btn rz-btn--display rz-btn--block" disabled={writes.sending || (!order.length && !left.length)} onClick={()=>void save()}>{doneButtons.positions}</button>
+        <button type="button" className="rz-btn rz-btn--display rz-btn--block" disabled={writes.sending || (!order.length && !left.length)} onClick={()=>void save()}><Pending busy={writes.sending}>{doneButtons.positions}</Pending></button>
       </DockedFooter>}
     </>;
   }
@@ -474,7 +474,7 @@ export function Timer({read,flow,onDone,locked}:StepProps) {
         actions={<><button type="button" className="rz-btn" onClick={()=>void writes.send({places,keptWrong:[...keptWrong,unkept!.index]})}>Keep</button>
           <button type="button" className="rz-btn rz-btn--primary" onClick={fix}>Fix time</button></>}/>}
       {surplus && <Callout message={surplus.line}
-        actions={<button type="button" className="rz-btn" disabled={writes.sending} onClick={()=>void writes.send({places:places.slice(0,-1),keptWrong:keptWrong.filter(index=>index<places.length-1)})}>Delete {ordinal(places.length)} place time</button>}/>}
+        actions={<button type="button" className="rz-btn" disabled={writes.sending} onClick={()=>void writes.send({places:places.slice(0,-1),keptWrong:keptWrong.filter(index=>index<places.length-1)})}><Pending busy={writes.sending}>Delete {ordinal(places.length)} place time</Pending></button>}/>}
       {!locked && !full && slots>0 && <DigitsField id="place-time" label="Place time" value={digits} held={held} onRelease={fix} warn={held || !!refusal.message} onChange={setTyped} onEnter={()=>void next()}
         selectKey={`${target}:${retype===null?'next':'retype'}:${refusal.count}`} hint={held || refusal.message?undefined:timeBoxHint} time/>}
       {refusal.message && <Callout message={refusal.message}/>}

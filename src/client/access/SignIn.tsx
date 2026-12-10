@@ -3,7 +3,7 @@ import { api, ApiFailure, phoneStorage, type HeldProfile } from '../api.js';
 import type { Phone } from '../../shared/domain.js';
 import { switchJobLine,type Job } from '../../shared/race-flow.js';
 import { zoneNames,type Zone } from '../../shared/day.js';
-import { Callout,HomeBar,Icon,Screen as RzScreen,ZoneContext } from '../races/parts.js';
+import { Pending,Callout,HomeBar,Icon,Screen as RzScreen,ZoneContext } from '../races/parts.js';
 import { JobChoice,ZoneChoice } from '../races/RoleSheet.js';
 import { useSubmit } from '../flow/useSubmit.js';
 interface SignedIn { token:string; phone:Phone; pass?:string; profile?:{id:string;name:string;secret?:string} }
@@ -69,7 +69,7 @@ function Join({onSignedIn}:{onSignedIn:(result:SignedIn)=>void}) {
           {someoneElse && <p className="rz-field__hint">Add a middle name or initial, for example Sara K Ahmed.</p>}</div>
         {join.error && refused==='taken' && <div ref={refusal}><Callout message={join.error} actions={<>
           <button type="button" className="rz-btn" onClick={notMe}>No, I'm someone else</button>
-          <button type="button" className="rz-btn rz-btn--primary" disabled={join.busy} onClick={()=>send(true)}>That's me</button></>}/></div>}
+          <button type="button" className="rz-btn rz-btn--primary" disabled={join.busy} onClick={()=>send(true)}><Pending busy={join.busy}>That's me</Pending></button></>}/></div>}
         {/* Shown as typed, so a typo is seen before Join; no capitals or corrections, since the password may be lower case. */}
         <div className="rz-field rz-field--text"><label className="rz-field__label" htmlFor="join-code">Password</label>
           <input className="rz-field__input" id="join-code" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" value={code} onChange={event=>setCode(event.target.value)} required/></div>
@@ -80,6 +80,6 @@ function Join({onSignedIn}:{onSignedIn:(result:SignedIn)=>void}) {
         <p className="rz-field__hint">{switchJobLine(zone)} Zone lead? Type your lead code as the password.</p>
       </form>
     </main>
-    <footer className="rz-footer rz-footer--sticky"><button form="join" className="rz-btn rz-btn--display rz-btn--block" disabled={join.busy}>{join.busy?'Joining…':'Join'}</button></footer>
+    <footer className="rz-footer rz-footer--sticky"><button form="join" className="rz-btn rz-btn--display rz-btn--block" disabled={join.busy}><Pending busy={join.busy} words={'Joining…'}>{'Join'}</Pending></button></footer>
   </RzScreen></ZoneContext.Provider>;
 }

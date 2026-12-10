@@ -19,7 +19,7 @@ export function JumpingHome({lead,onOpen}:{lead:boolean;onOpen:(code:string,trie
   },[]);
   const kinds=[...new Set(events?.map(event=>event.name))];
   return <main className="rz-main rz-main--cards">
-    {!events?error?<Callout message={error}/>:<Opening/>:!events.length?<p className="rz-empty">This day has no jumping events.</p>:kinds.map(kind=><Fragment key={kind}>
+    {!events?error?<Callout message={error}/>:<Opening shape="cards"/>:!events.length?<p className="rz-empty">This day has no jumping events.</p>:kinds.map(kind=><Fragment key={kind}>
       <h2 className="rz-section">{kind}</h2>
       {events.filter(event=>event.name===kind).map(event=><article key={event.id} className="rz-racecard" aria-label={eventTitle(event)}>
         <div className="rz-racecard__head"><h3 className="rz-racecard__title">{eventTitle(event)}</h3><CodeTag code={event.code} role={lead?'lead':'recorder'}/></div>

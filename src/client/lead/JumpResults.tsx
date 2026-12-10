@@ -10,7 +10,7 @@ import { dayExportLine } from '../../shared/stages.js';
 import { toastLine } from '../../shared/toast-lines.js';
 import { SortableList } from '../flow/SortableList.js';
 import { usePolledRead } from '../live.js';
-import { ErrorCallout,Icon,Opening,Star } from '../races/parts.js';
+import { Pending,ErrorCallout,Icon,Opening,Star } from '../races/parts.js';
 import { UpdatedAt } from '../races/UpdatedAt.js';
 import { useToast } from '../races/Toast.js';
 import type { View } from '../shell/addresses.js';
@@ -84,7 +84,7 @@ function TieCard({code,tie,measure,onSaved}:{code:string;tie:JumpTie;measure:Jum
     <Comment value={comment} onChange={setComment} required/>
     {error!==null && <ErrorCallout error={error} action="save"/>}
     {reason && <p className="rz-footer__reason">{reason}</p>}
-    <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={reason || busy?true:undefined} onClick={()=>void save()}>{busy?'Saving…':'Save tie'}</button>
+    <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={reason || busy?true:undefined} onClick={()=>void save()}><Pending busy={busy} words={'Saving…'}>{'Save tie'}</Pending></button>
   </section>;
 }
 /** The medal decision: what the medals are (or would be), the Added mark once confirmed, and Confirm the medals or Reopen the medals. */
@@ -104,8 +104,8 @@ function Medals({code,read,onSaved}:{code:string;read:JumpEventRead;onSaved:(nex
     {results.inputJumping && <AddedLine added={results.added} busy={busy} onSend={added=>void send('added',{added})}/>}
     {!results.completed?<>
       {settle>0 && <p className="rz-footer__reason">Settle {settle===1?'1 tie':`${settle} ties`} first.</p>}
-      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={settle>0 || busy?true:undefined} onClick={()=>{if(!settle && !busy) void send('confirm-medals',{},toastLine({kind:'stage-complete'}));}}>Confirm the medals</button></>
-    :!reopening?<button type="button" className="rz-btn rz-btn--block" onClick={()=>setReopening(true)}>Reopen the medals</button>
+      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={settle>0 || busy?true:undefined} onClick={()=>{if(!settle && !busy) void send('confirm-medals',{},toastLine({kind:'stage-complete'}));}}><Pending busy={busy}>{'Confirm the medals'}</Pending></button></>
+    :!reopening?<button type="button" className="rz-btn rz-btn--block" onClick={()=>setReopening(true)}><Pending busy={busy}>{'Reopen the medals'}</Pending></button>
     :<><p className="rz-empty">{reopenMedalsNote}</p><Comment value={comment} onChange={setComment} required/>
       <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={!comment.trim() || busy?true:undefined} onClick={()=>{if(comment.trim() && !busy) void send('reopen-medals',{comment},toastLine({kind:'reopened',stage:'event'}));}}>Reopen the medals</button>
       <button type="button" className="rz-btn rz-btn--block" onClick={()=>setReopening(false)}>Cancel</button></>}
@@ -117,6 +117,6 @@ function AddedLine({added,busy,onSend}:{added:AddedStatus;busy:boolean;onSend:(a
   return <>
     {added.state==='added' && <p className="rz-export-line"><b>{addedWords.tag}</b> by {added.by} {clock(added.at)}</p>}
     {added.state==='changed' && <p className="rz-note">{addedWords.changed}</p>}
-    <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>onSend(!on)}>{on?addedWords.unmark:addedWords.mark}</button>
+    <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>onSend(!on)}><Pending busy={busy}>{on?addedWords.unmark:addedWords.mark}</Pending></button>
   </>;
 }

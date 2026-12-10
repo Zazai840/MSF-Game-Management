@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { api,keepSeen,lastSeen,StaleRequest } from '../api.js';
 import type { DayRead } from '../../shared/day.js';
 import type { ResultsTarget } from '../../shared/lead-results.js';
-import { ErrorCallout,ZoneContext } from '../races/parts.js';
+import { ErrorCallout,Opening,ZoneContext } from '../races/parts.js';
 import { LeadHeader } from './LeadHeader.js';
 import { UpdatedAt } from '../races/UpdatedAt.js';
 import { addressOf,type View } from '../shell/addresses.js';
@@ -58,6 +58,7 @@ export default function Lead({view,target,onOpen,onBack,onChanged}:{view:LeadVie
   if(kind==='start-a-new-day') return <LeadHeader title="Start a new day" up="Day setup" body={<main className="rz-main"><NewDay/></main>}/>;
   if(kind==='day' || kind==='this-day' || kind==='day-export') return <LeadHeader title={section!} up={kind==='day'?undefined:'Day setup'} body={<>
     <main className="rz-main">{error!==null && <ErrorCallout error={error} action="read"/>}
+      {!day && error===null && <Opening/>}
       {day && (kind==='day'?<Day day={day} phones={phones} onOpen={onOpen} onChanged={refresh} onSaved={onChanged}/>
         :kind==='this-day'?<ThisDay day={day} onChanged={refresh} onSaved={onChanged}/>:<DayExport day={day} onChanged={refresh}/>)}</main>
     <footer className="rz-footer"><UpdatedAt time={updated} onRefresh={()=>void refresh()}/></footer></>}/>;
