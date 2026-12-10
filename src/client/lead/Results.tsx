@@ -11,7 +11,7 @@ import { RunnerScreens,RunnerSheet } from './RunnerSheet.js';
 import { medalSheet,needsCheck,placeText,qualifyingLineAt,reopenHeatsSheet,resultLabel,resultName,ruleLine,teamWristbands,type LeaderboardRow } from '../../shared/results-rules.js';
 import { disqualifiedText } from '../../shared/rulings.js';
 import { formatTime } from '../../shared/time-entry.js';
-import { ErrorCallout,Icon,Star,stepWords,Opening } from '../races/parts.js';
+import { Pending,ErrorCallout,Icon,Star,stepWords,Opening } from '../races/parts.js';
 import { inResultsWords,raceNeed,stepLabels,stepsOf,type Step } from '../../shared/race-flow.js';
 import { LeadHeader } from './LeadHeader.js';
 import { SlidingTabs } from '../races/SlidingTabs.js';
@@ -123,7 +123,7 @@ function AddedMark({code,added,onSaved}:{code:string;added:AddedStatus;onSaved:(
     {error!==null && <ErrorCallout error={error} action="save"/>}
     {added.state==='added' && <p className="rz-export-line"><b>{addedWords.tag}</b> by {added.by} {clock(added.at)}</p>}
     {added.state==='changed' && <p className="rz-note">{addedWords.changed}</p>}
-    <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void save()}>{on?addedWords.unmark:addedWords.mark}</button>
+    <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void save()}><Pending busy={busy}>{on?addedWords.unmark:addedWords.mark}</Pending></button>
   </>;
 }
 /** The scoreboard of every heat's runners, a row per heat under Heats, the medal decision (no Final tab), a closed More with Reopen heats and Results without a final (when either applies), then Deleted races (when there is one). */

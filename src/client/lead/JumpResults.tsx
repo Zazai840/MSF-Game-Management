@@ -117,6 +117,6 @@ function AddedLine({added,busy,onSend}:{added:AddedStatus;busy:boolean;onSend:(a
   return <>
     {added.state==='added' && <p className="rz-export-line"><b>{addedWords.tag}</b> by {added.by} {clock(added.at)}</p>}
     {added.state==='changed' && <p className="rz-note">{addedWords.changed}</p>}
-    <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>onSend(!on)}>{on?addedWords.unmark:addedWords.mark}</button>
+    <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>onSend(!on)}><Pending busy={busy}>{on?addedWords.unmark:addedWords.mark}</Pending></button>
   </>;
 }
