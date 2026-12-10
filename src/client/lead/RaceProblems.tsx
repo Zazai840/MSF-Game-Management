@@ -5,7 +5,7 @@ import type { ResultEntry } from '../../shared/results-rules.js';
 import { failureLine } from '../../shared/request-failure.js';
 import { acceptable,itemTeams,problemFix,raceCallouts,toCheckWording } from '../../shared/to-check.js';
 import { api } from '../api.js';
-import { Callout } from '../races/parts.js';
+import { Pending,Callout } from '../races/parts.js';
 import type { View } from '../shell/addresses.js';
 /**
  * Open To check items as callouts, in the To check wording, a relay's teams with their four children (from the
@@ -36,7 +36,7 @@ export function RaceProblems({items,rows,race,onOpen,onAccepted}:{items:readonly
   };
   const callout=(item:DayLeadItem)=>{const words=toCheckWording(item),{label,open}=fixOf(item);
     return <Callout key={item.id} message={<><span><strong>{words.title}.</strong> {words.explanation}</span>{itemTeams(item,rows).map(team=><span key={team} className="rz-callout__team">{team}</span>)}</>}
-      actions={<>{race && acceptable(item) && <button type="button" className="rz-btn" disabled={busy===item.id} onClick={()=>void accept(item)}>It's right</button>}
+      actions={<>{race && acceptable(item) && <button type="button" className="rz-btn" disabled={busy===item.id} onClick={()=>void accept(item)}><Pending busy={busy===item.id}>It's right</Pending></button>}
         <button type="button" className="rz-btn rz-btn--primary" onClick={open}>{label}</button></>}/>;};
   // An event's problems (no `race`): those that open the same race share one callout and its one button.
   return <>{error && <Callout message={error}/>}{race?items.map(callout):raceCallouts(items).map(group=>{
