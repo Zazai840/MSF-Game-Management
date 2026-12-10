@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { ApiFailure } from '../../shared/request-failure.js';
 import { alreadyInRaceLine,swapNeedsPlacesLine,swapPlaces,swapPlacesLine } from '../../shared/runner-list.js';
 import { digitsOnly } from '../flow/NumberBox.js';
-import { Callout,DockedFooter,ErrorCallout,Sheet,Opening } from '../races/parts.js';
+import { Pending,Callout,DockedFooter,ErrorCallout,Sheet,Opening } from '../races/parts.js';
 import { LeadHeader } from './LeadHeader.js';
 import { PullToRefresh } from '../races/PullToRefresh.js';
 import { Comment } from './Comment.js';
@@ -66,7 +66,7 @@ export function RunnerSheet({event,row,rows,onSaved,onClose,onOpen,onRace}:{even
     try {const next=await api<EventResultsRead>(runnerPath(row,command),{});toast({message:toastLine(saved)});onSaved(next);}
     catch(error) {setError(error);setBusy(false);}
   }
-  const button=(label:string,onClick:()=>void,kind='')=><button type="button" className={`rz-btn rz-btn--block${kind}`} aria-disabled={busy || undefined} onClick={()=>{if(!busy) onClick();}}>{label}</button>;
+  const button=(label:string,onClick:()=>void,kind='')=><button type="button" className={`rz-btn rz-btn--block${kind}`} aria-disabled={busy || undefined} onClick={()=>{if(!busy) onClick();}}><Pending busy={busy}>{label}</Pending></button>;
   return <div className="rz-screen rz-zone-running"><Sheet title={runnerTitle(row)} onClose={onClose}>
     <p className="rz-sheet__text">{runnerMeta(event,row)}</p>
     <Notes row={row}/>
@@ -101,7 +101,7 @@ export function RunnerScreens({view,detail,error,onRefresh,onBack,onChanged}:{vi
   const title=titles[view.screen],up=row?raceName(row.race):'Race';
   const pull=<PullToRefresh onRefresh={onRefresh}/>;
   if(!detail || !row) return <LeadHeader title={title} code={view.code} up={up} body={<>{pull}<main className="rz-main">
-    {error!==null?<ErrorCallout error={error} action="read"/>:detail?<Callout status message="This result is no longer in Results."/>:<Opening/>}</main></>}/>;
+    {error!==null?<ErrorCallout error={error} action="read"/>:detail?<Callout status message="This result is no longer in Results."/>:<Opening shape="body"/>}</main></>}/>;
   const props:ScreenProps={event:detail.event,row,rows:detail.results.actionableRunners,save,busy};
   const Body={disqualify:Disqualify,'lift-disqualification':Lift,'correct-number':CorrectNumber,'choose-result':ChooseResult}[view.screen];
   return <LeadHeader title={title} code={view.code} up={up} body={<>{pull}<Body {...props}/></>}/>;
@@ -118,7 +118,7 @@ export function Frame({event,meta,question,help,children,reason,busy,label,dange
     {refused!==null && <ErrorCallout error={refused} action="save"/>}
   </main>
   <DockedFooter>{footer??<>{reason && <p className="rz-footer__reason">{reason}</p>}
-    <button type="button" className={`rz-btn rz-btn--block ${danger?'rz-btn--danger':'rz-btn--primary'}`} aria-disabled={reason || busy?true:undefined} onClick={()=>{if(!reason && !busy) onGo();}}>{label}</button></>}</DockedFooter></>;
+    <button type="button" className={`rz-btn rz-btn--block ${danger?'rz-btn--danger':'rz-btn--primary'}`} aria-disabled={reason || busy?true:undefined} onClick={()=>{if(!reason && !busy) onGo();}}><Pending busy={busy}>{label}</Pending></button></>}</DockedFooter></>;
 }
 function Disqualify({row,save,busy}:ScreenProps) {
   const who=resultName(row);

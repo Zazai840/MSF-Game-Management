@@ -183,10 +183,10 @@ export function App() {
     </LeadFrame.Provider>;
   }
 }
-/** While the app (or Lead) opens: the app bar and a spinner, or the amber callout with Refresh when the read failed. */
+/** While the app (or Lead) opens: the app bar and Races' skeleton, or the amber callout with Refresh when the read failed. */
 function Opening({words,error,onRefresh}:{words:string;error?:unknown;onRefresh?:()=>void}) {
   return <Screen screen="Opening"><HomeBar>{null}</HomeBar>
-    {error===undefined?<main className="rz-main rz-opening"><OpeningLine words={words}/></main>
+    {error===undefined?<main className="rz-main rz-main--cards"><OpeningLine words={words} shape="cards"/></main>
       :<main className="rz-main"><Callout message={failureLine(error,'read')} actions={<button type="button" className="rz-btn rz-btn--small" onClick={onRefresh}>Refresh</button>}/></main>}
   </Screen>;
 }

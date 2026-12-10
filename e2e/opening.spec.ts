@@ -4,7 +4,7 @@ import {ownName,expect,lookProblems,press,test,type Page} from './fixtures.js';
 const navy='rgb(30, 43, 81)';
 const races=(page:Page)=>expect(page.getByRole('navigation',{name:'Event type'})).toBeVisible();
 
-test('while the app opens, everyone sees the new-look bar with a spinner and Opening the Running Zone…',async({openPhone},info)=>{
+test('while the app opens, everyone sees the new-look bar with the Races skeleton and Opening the Running Zone…',async({openPhone},info)=>{
   const {page}=await openPhone(ownName('Opening volunteer'));
   // The home read is held, as on a slow phone, until the test lets it through.
   let release!:()=>void;const held=new Promise<void>(resolve=>release=resolve);
@@ -14,6 +14,7 @@ test('while the app opens, everyone sees the new-look bar with a spinner and Ope
   await expect(header).toContainText('MSF Olympics');await expect(header).toContainText('Running Zone');
   expect(await header.evaluate(element=>getComputedStyle(element).backgroundColor)).toBe(navy);
   await expect(page.getByRole('status')).toHaveText('Opening the Running Zone…');
+  await expect(page.locator('.rz-skeleton .rz-racecard')).toHaveCount(3);
   expect(await lookProblems(page)).toEqual([]);
   await page.screenshot({path:info.outputPath('opening.png'),fullPage:true});
   release();

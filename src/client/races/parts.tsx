@@ -234,7 +234,38 @@ export function DockedFooter({children}:{children:ReactNode}) {
   },[]);
   return <footer ref={footer} className="rz-footer rz-footer--sticky rz-footer--docked">{children}</footer>;
 }
-/** A screen's first read on its way: a spinner over "Opening…", in the middle of the space left, the same on every screen. */
-export const Opening=({words='Opening…'}:{words?:string})=><p className="rz-opening__line" role="status"><span className="rz-spinner" aria-hidden="true"/>{words}</p>;
+// The skeleton shows only when a wait outlasts SKELETON_DELAY, counted from where the run of waits began: app start and the
+// Races list that follows it are one wait, so the second skeleton carries on instead of hiding for another delay.
+const SKELETON_DELAY=300;
+let waitStart=0,waitEnd=0;
+const delayLeft=()=>{const now=Date.now();if(now-waitEnd>200) waitStart=now;return SKELETON_DELAY-(now-waitStart);};
+/** The race a Races card opens, by id, so its screen can title itself before its own read arrives. */
+export const raceTitles=new Map<string,{title:string;code:string}>();
+const Bar=({width,as:Tag='span',className=''}:{width:number;as?:'span'|'h2'|'h3';className?:string})=><Tag className={`rz-skeleton__bar ${className}`} style={{width:`${width}%`}}>{'\u00a0'}</Tag>;
+/**
+ * A screen's first read on its way: grey shapes where its content will land, in the real classes' line boxes so nothing moves
+ * when it arrives. Hidden for the first 300 ms, so a quick read shows none. Screen readers hear "Opening…" as before.
+ * `cards` is Races' cards, `rows` a list, `body` one step's or page's content.
+ */
+export function Opening({words='Opening…',shape='rows'}:{words?:string;shape?:'cards'|'rows'|'body'}) {
+  const [delay]=useState(delayLeft);
+  useEffect(()=>()=>{waitEnd=Date.now();},[]);
+  const row=(key:number)=><div key={key} className="rz-listrow rz-skeleton__tile"><span className="rz-listrow__main"><Bar width={55} className="rz-listrow__label"/><Bar width={35} className="rz-listrow__meta"/></span></div>;
+  const card=(key:number)=><div key={key} className="rz-racecard rz-skeleton__tile"><Bar width={60} as="h3" className="rz-racecard__title"/><Bar width={40} className="rz-racecard__status"/>
+    <div className="rz-heats">{[0,1,2].map(chip=><span key={chip} className="rz-chip rz-skeleton__chip">{'\u00a0\u00a0\u00a0\u00a0'}</span>)}</div></div>;
+  return <div className="rz-skeleton" role="status" aria-busy="true" data-shape={shape} style={{animationDelay:`${delay}ms`}}>
+    <span className="rz-visually-hidden">{words}</span>
+    <div className="rz-skeleton__shapes" aria-hidden="true">
+      {shape==='cards'?<><Bar width={30} as="h2" className="rz-section"/>{[0,1,2].map(card)}</>
+        :shape==='body'?<>{card(0)}{card(1)}</>:[0,1,2,3,4,5].map(row)}
+    </div></div>;
+}
+/**
+ * A save button's label with its pending look: while `busy`, a spinner and `words` take the label's place. Both sit in one
+ * grid cell, so the button keeps the width of its longer label and never jumps.
+ */
+export const Pending=({busy,words='Saving…',children}:{busy:boolean;words?:string;children:ReactNode})=><span className="rz-pending">
+  <span className="rz-pending__label" data-hidden={busy||undefined}>{children}</span>
+  {busy && <span className="rz-pending__busy"><span className="rz-spinner rz-spinner--small" aria-hidden="true"/>{words}</span>}</span>;
 /** The amber error callout with its warning icon, for a request that failed. */
 export const ErrorCallout=({error,action}:{error:unknown;action:'read'|'save'})=><Callout message={failureLine(error,action)}/>;

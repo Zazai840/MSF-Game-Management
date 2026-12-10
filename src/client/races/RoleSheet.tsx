@@ -3,7 +3,7 @@ import { jobLabels,jobSheetLine,zoneJobs,type Job } from '../../shared/race-flow
 import { zones,zoneNames,type Zone } from '../../shared/day.js';
 import { api } from '../api.js';
 import { failureLine } from '../../shared/request-failure.js';
-import { Callout,DockedFooter,Icon,Sheet,Star,roleDescriptions,roleIcons,zoneIcons } from './parts.js';
+import { Pending,Callout,DockedFooter,Icon,Sheet,Star,roleDescriptions,roleIcons,zoneIcons } from './parts.js';
 /** A job as a radio card: its job star, name and one line. */
 export function JobCard({role,checked,onChoose}:{role:Job;checked:boolean;onChoose:()=>void}) {
   return <button type="button" role="radio" aria-checked={checked} className={`rz-jobcard rz-jobcard--${role}`} onClick={onChoose}>
@@ -65,7 +65,7 @@ export function LeadCode({onLead,prompt}:{onLead:()=>Promise<void>;prompt?:React
     catch(failure) {setError(failureLine(failure,'read'));}
     finally {setBusy(false);}
   }
-  const button=<button className="rz-btn rz-btn--primary rz-btn--block" form={`${id}-form`} disabled={busy} aria-disabled={docked && !code || undefined}>{busy?'Checking…':docked?'Become lead':'Switch to Zone lead'}</button>;
+  const button=<button className="rz-btn rz-btn--primary rz-btn--block" form={`${id}-form`} disabled={busy} aria-disabled={docked && !code || undefined}><Pending busy={busy} words={'Checking…'}>{docked?'Become lead':'Switch to Zone lead'}</Pending></button>;
   const form=<form id={`${id}-form`} className="rz-field" onSubmit={become}>
     <label className="rz-field__label" htmlFor={id}>Lead code</label>
     <input className="rz-field__input" id={id} type="password" autoComplete="off" value={code} onChange={event=>setCode(event.target.value)} required={!docked}/>

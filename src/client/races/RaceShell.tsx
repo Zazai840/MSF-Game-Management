@@ -5,7 +5,7 @@ import { alreadyDoneLine,changedLine,finalMade,raceFinishedLine,raceName,roleLab
 import { api,homeTabOf,type HomeTab } from '../api.js';
 import { useLive } from '../live.js';
 import { RaceActions } from '../lead/RaceActions.js';
-import { Callout,FinalReasonButton,FinalSheet,HeatChips,Icon,JobBand,NeedsBand,RaceBar,Sheet,StepStrip,Opening } from './parts.js';
+import { Callout,FinalReasonButton,FinalSheet,HeatChips,Icon,JobBand,NeedsBand,RaceBar,Sheet,StepStrip,Opening,raceTitles } from './parts.js';
 import { StepRecord } from './StepRecord.js';
 import { FinishLine,StartLine,Timer } from './Steps.js';
 import { NewRaceSheet,type NewRaceChoice } from './NewRaceSheet.js';
@@ -50,8 +50,8 @@ export function RaceShell({raceId,step:opened,role,avatar,onRole,onBack,onGone,o
   const swipe=useRef<{x:number;y:number}|null>(null);
   // "Back to Heat 2" on a lead screen opened from here (Open in Results).
   useScreenName(snapshot?raceName(snapshot.race):'Race');
-  if(!snapshot || page) return <><RaceBar title="Race" code="" role={role} onBack={onBack}>{avatar}</RaceBar><JobBand role={role} onOpen={onRole}/>
-    <main className="rz-main">{error?<Callout message={error}/>:<Opening/>}</main></>;
+  if(!snapshot || page) return <><RaceBar title={raceTitles.get(raceId)?.title??'Race'} code={raceTitles.get(raceId)?.code??''} role={role} onBack={onBack}>{avatar}</RaceBar><JobBand role={role} onOpen={onRole}/>
+    <main className="rz-main">{error?<Callout message={error}/>:<Opening shape="body"/>}</main></>;
   const {race,group}=snapshot,event=group.event,shown=stepsOf(race),own=lead?null:roleSteps[role];
   const step=lead?(shown.includes(tab)?tab:'runners'):viewing && shown.includes(viewing)?viewing:own!;
   const looking=own!==null && step!==own;

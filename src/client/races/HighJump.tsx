@@ -8,7 +8,7 @@ import { api,StaleRequest } from '../api.js';
 import { NumberBox } from '../flow/NumberBox.js';
 import { useSubmit } from '../flow/useSubmit.js';
 import { Comment } from '../lead/Comment.js';
-import { Callout,Icon,JobBand,Opening,RaceBar,Sheet } from './parts.js';
+import { Pending,Callout,Icon,JobBand,Opening,RaceBar,Sheet } from './parts.js';
 import { DigitsField } from './Steps.js';
 import { useWristbandEntry } from './wristband-entry.js';
 import { useScreenName } from '../shell/addresses.js';
@@ -54,7 +54,7 @@ export function HighJump({code,role,avatar,onBack,onRole}:{code:string;role:Job;
   const outcome=useRef(true);
   const entry=useWristbandEntry(read?.event??{code,section:'Boy Scouts'},null,[],wristband=>send('mark',{wristband,cleared:outcome.current}));
   const bareHeader=<><RaceBar title={read?eventTitle(read.event):'High Jump'} code={code} role={role} onBack={onBack}>{avatar}</RaceBar><JobBand role={role} onOpen={onRole}/></>;
-  if(!read) return <>{bareHeader}<main className="rz-main">{loadError?<Callout message={loadError}/>:<Opening/>}</main></>;
+  if(!read) return <>{bareHeader}<main className="rz-main">{loadError?<Callout message={loadError}/>:<Opening shape="body"/>}</main></>;
   const raiseTo=Number(raise||bar!+barLimits.raise);
   const raiseable=bar!==null && canRaise(jumpers);
   return <>{bareHeader}
@@ -62,7 +62,7 @@ export function HighJump({code,role,avatar,onBack,onRole}:{code:string;role:Job;
       {(write.error||loadError) && <Callout message={write.error||loadError}/>}
       {bar===null?<section className="rz-racecard" aria-label="Set the bar">
         <DigitsField id="hj-start" label="Starting bar (cm)" value={start} onChange={setStart} onEnter={()=>void send('bar',{height:Number(start)})} onRelease={()=>{}} busy={write.busy}/>
-        <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={!start||write.busy} onClick={()=>void send('bar',{height:Number(start)}).then(()=>setStart(''))}>Set the bar</button>
+        <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={!start||write.busy} onClick={()=>void send('bar',{height:Number(start)}).then(()=>setStart(''))}><Pending busy={write.busy}>{'Set the bar'}</Pending></button>
       </section>:<>
         <section className="rz-racecard rz-jumpbar" aria-label="The bar">
           <p className="rz-jumpbar__height" aria-live="polite">Bar <strong>{bar} cm</strong></p>
@@ -70,7 +70,7 @@ export function HighJump({code,role,avatar,onBack,onRole}:{code:string;role:Job;
           {raiseable && <div className="rz-jumpbar__raise">
             <label className="rz-field__label" htmlFor="hj-raise">Raise the bar to (cm)</label>
             <NumberBox ref={raiseBox} id="hj-raise" className="rz-field__input" value={raise||String(bar+barLimits.raise)} onChange={setRaise}/>
-            <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={write.busy || raiseTo<=bar} onClick={()=>void send('bar',{height:raiseTo}).then(()=>setRaise(''))}>Raise the bar to {raiseTo} cm</button>
+            <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={write.busy || raiseTo<=bar} onClick={()=>void send('bar',{height:raiseTo}).then(()=>setRaise(''))}><Pending busy={write.busy}>{`Raise the bar to ${raiseTo} cm`}</Pending></button>
           </div>}
         </section>
         <section className="rz-racecard" aria-label="A child's try">
@@ -119,7 +119,7 @@ function CorrectSheet({path,wristband,attempts,onSaved,onClose}:{path:string;wri
     <div className="rz-sheet__pair">
       <button type="button" className="rz-btn" onClick={onClose}>Cancel</button>
       <button type="button" className="rz-btn rz-btn--primary" disabled={!pick || !comment.trim() || submit.busy} onClick={()=>void submit.submit(async()=>onSaved(await api<HighJumpRead>(`${path}/correct`,
-        {wristband,n:pick!.n,...(pick!.cleared===null?{remove:true}:{cleared:pick!.cleared}),comment})))}>{submit.busy?'Saving…':'Save'}</button>
+        {wristband,n:pick!.n,...(pick!.cleared===null?{remove:true}:{cleared:pick!.cleared}),comment})))}><Pending busy={submit.busy} words={'Saving…'}>{'Save'}</Pending></button>
     </div>
   </Sheet>;
 }
