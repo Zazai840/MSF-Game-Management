@@ -4,7 +4,7 @@ import { andList } from '../../shared/race-flow.js';
 import { toastLine,type ToastSave } from '../../shared/toast-lines.js';
 import { api } from '../api.js';
 import { useToast } from '../races/Toast.js';
-import { Callout,DockedFooter,ErrorCallout,Icon,Sheet,ZoneContext } from '../races/parts.js';
+import { Pending,Callout,DockedFooter,ErrorCallout,Icon,Opening,Sheet,ZoneContext } from '../races/parts.js';
 import { LeadHeader } from './LeadHeader.js';
 import { PullToRefresh } from '../races/PullToRefresh.js';
 import { UpdatedAt } from '../races/UpdatedAt.js';
@@ -64,6 +64,7 @@ function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|nul
   }
   return <LeadHeader title="Events" up="Day setup" body={<><main className="rz-main">
     {error!==null && <ErrorCallout error={error} action="read"/>}
+    {!day && error===null && <Opening/>}
     {day && <ul className="rz-list" aria-label="Events">{day.events.map(event=><li key={event.id} className="rz-eventrow">
       <button type="button" className="rz-listrow rz-eventrow__row" onClick={()=>{setRefused(null);setOpenId(event.id);}}>
         <span className="rz-listrow__main"><span className="rz-listrow__label">{eventTitle(event)}</span>
@@ -79,7 +80,7 @@ function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|nul
     {refused!==null && <ErrorCallout error={refused} action="save"/>}
     <div className="rz-sheet__actions">
       <button type="button" className="rz-btn rz-btn--block" onClick={()=>onOpen({kind:'rename-event',code:open.code})}>Rename</button>
-      <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void toggle(open)}>{open.enabled?'Switch off':'Switch on'}</button>
+      <button type="button" className="rz-btn rz-btn--block" disabled={busy} onClick={()=>void toggle(open)}><Pending busy={busy}>{open.enabled?'Switch off':'Switch on'}</Pending></button>
     </div>
   </Sheet>}
   {allTo && <Sheet title={`Switch all events to ${formats[allTo]}`} onClose={()=>setAllTo(null)}>
@@ -87,7 +88,7 @@ function EventList({day,updated,error,onRefresh,onOpen,onSaved}:{day:DayRead|nul
     <p className="rz-sheet__text">{countFor(allTo).movable===1?'1 event':`${countFor(allTo).movable} events`} {allTo==='timed'?'will have no heats':'will have heats then a final'}. Races already run keep their times.{countFor(allTo).kept>0 && ` ${countFor(allTo).kept===1?'1 event keeps':`${countFor(allTo).kept} events keep`} its format: its final is made or medals are decided.`}</p>
     {refused!==null && <ErrorCallout error={refused} action="save"/>}
     <div className="rz-sheet__actions">
-      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={busy} onClick={()=>void switchAll(allTo)}>Switch all to {formats[allTo]}</button>
+      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={busy} onClick={()=>void switchAll(allTo)}><Pending busy={busy}>{`Switch all to ${formats[allTo]}`}</Pending></button>
       <button type="button" className="rz-btn rz-btn--small rz-btn--block" onClick={()=>setAllTo(null)}>Cancel</button>
     </div>
   </Sheet>}
@@ -124,7 +125,7 @@ function FormatSheet({event,busy,refused,onSwitch,onResults,onClose}:{event:Setu
     <p className="rz-sheet__text">{keepLine(event.races)}</p>
     {refused!==null && <ErrorCallout error={refused} action="save"/>}
     <div className="rz-sheet__actions">
-      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={busy} onClick={()=>onSwitch(other)}>Switch to {formats[other]}</button>
+      <button type="button" className="rz-btn rz-btn--primary rz-btn--block" disabled={busy} onClick={()=>onSwitch(other)}><Pending busy={busy}>{`Switch to ${formats[other]}`}</Pending></button>
       <button type="button" className="rz-btn rz-btn--small rz-btn--block" onClick={onClose}>Cancel</button>
     </div>
   </Sheet>;
@@ -155,7 +156,7 @@ function Rename({code,day,error,onRefresh,onBack,onSaved}:{code:string;day:DayRe
     </>}
   </main>
   {event && <DockedFooter>{reason && <p className="rz-footer__reason">{reason}</p>}
-    <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={reason || busy?true:undefined} onClick={()=>void submit()}>Save name</button></DockedFooter>}
+    <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={reason || busy?true:undefined} onClick={()=>void submit()}><Pending busy={busy}>{'Save name'}</Pending></button></DockedFooter>}
   </>}/>;
 }
 
@@ -197,6 +198,6 @@ function AddEvent({onBack,onSaved}:{onBack:()=>void;onSaved:()=>Promise<void>}) 
     {refused!==null && <ErrorCallout error={refused} action="save"/>}
   </main>
   <DockedFooter>{reason && <p className="rz-footer__reason">{reason}</p>}
-    <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={reason || busy?true:undefined} onClick={()=>void submit()}>Add event</button></DockedFooter>
+    <button type="button" className="rz-btn rz-btn--primary rz-btn--block" aria-disabled={reason || busy?true:undefined} onClick={()=>void submit()}><Pending busy={busy}>{'Add event'}</Pending></button></DockedFooter>
   </>}/>;
 }

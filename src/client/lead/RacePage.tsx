@@ -37,7 +37,7 @@ export function RacePage({raceId,code,items,onSaved,onOpen,actionableRunners=[]}
   const race=read?.race,openRace=()=>onOpen({kind:'race',id:raceId});
   const body=<><main className="rz-main">
     {error!==null && <ErrorCallout error={error} action="read"/>}
-    {!race?error===null && <Opening/>:<>
+    {!race?error===null && <Opening shape="body"/>:<>
       <RaceProblems items={items} rows={actionableRunners} race={race} onOpen={onOpen} onAccepted={next=>{onSaved(next);void refresh();}}/>
       <p className="rz-page-meta">{eventTitle(race.event)} · checked in {clock(race.checkedInAt)} · {race.deleted?'deleted':race.state==='saved'?'saved':'not saved yet'}</p>
       {race.deleted && <Callout status message={deletedLine(read)}/>}

@@ -1,6 +1,6 @@
 import {expect,join,lookProblems,ownCode,ownEvent,ownName,test,writeCheckIn,racesListStream} from './fixtures.js';
 
-test('a lead screen seen before opens at once with what it showed last, and a first open shows the spinner over Opening',async({openPhone,request})=>{
+test('a lead screen seen before opens at once with what it showed last, and a first open shows a skeleton',async({openPhone,request})=>{
   const code=await ownCode(),name=ownName('At once');
   await ownEvent(request,code,name,'Girl Cubs','timed');
   const {page,token}=await openPhone(ownName('At once lead'),{lead:true});
@@ -8,15 +8,16 @@ test('a lead screen seen before opens at once with what it showed last, and a fi
   const bar=page.getByRole('navigation',{name:'Lead screens'}),tab=(label:string)=>bar.getByRole('button',{name:label,exact:true});
   const card=page.getByRole('button').filter({has:page.locator('.rz-code-tag',{hasText:new RegExp(`^${code}$`)})});
   const opening=page.getByRole('status').filter({hasText:'Opening…'});
-  // The first open of Results, its read held back: the spinner over "Opening…", in the middle of the screen.
+  // The first open of Results, its read held back: a skeleton shaped like its rows, with "Opening…" for screen readers.
   let release!:()=>void;let held=new Promise<void>(resolve=>{release=resolve;});
   await page.route('**/api/lead/results',async route=>{await held;await route.continue();});
   await tab('Results').click();
   await expect(opening).toBeVisible();
-  await expect(opening.locator('.rz-spinner')).toBeVisible();
-  const line=(await opening.boundingBox())!,screen=page.viewportSize()!;
-  expect(Math.abs(line.x+line.width/2-screen.width/2)).toBeLessThan(2);
-  expect(line.y).toBeGreaterThan(screen.height/4);
+  // Past its 300 ms delay the skeleton has faded in: grey rows where Results' rows land, and no spinner.
+  const skeleton=page.locator('.rz-skeleton');
+  await expect(skeleton).toHaveCSS('opacity','1');
+  await expect(skeleton.locator('.rz-listrow')).toHaveCount(6);
+  await expect(page.locator('.rz-spinner')).toHaveCount(0);
   expect(await lookProblems(page)).toEqual([]);
   release();
   await expect(card).toBeVisible();

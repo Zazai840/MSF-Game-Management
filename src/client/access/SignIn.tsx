@@ -3,7 +3,7 @@ import { api, ApiFailure, phoneStorage, type HeldProfile } from '../api.js';
 import type { Phone } from '../../shared/domain.js';
 import { switchJobLine,type Job } from '../../shared/race-flow.js';
 import { zoneNames,type Zone } from '../../shared/day.js';
-import { Callout,HomeBar,Icon,Screen as RzScreen,ZoneContext } from '../races/parts.js';
+import { Pending,Callout,HomeBar,Icon,Screen as RzScreen,ZoneContext } from '../races/parts.js';
 import { JobChoice,ZoneChoice } from '../races/RoleSheet.js';
 import { useSubmit } from '../flow/useSubmit.js';
 interface SignedIn { token:string; phone:Phone; pass?:string; profile?:{id:string;name:string;secret?:string} }
@@ -80,6 +80,6 @@ function Join({onSignedIn}:{onSignedIn:(result:SignedIn)=>void}) {
         <p className="rz-field__hint">{switchJobLine(zone)} Zone lead? Type your lead code as the password.</p>
       </form>
     </main>
-    <footer className="rz-footer rz-footer--sticky"><button form="join" className="rz-btn rz-btn--display rz-btn--block" disabled={join.busy}>{join.busy?'Joining…':'Join'}</button></footer>
+    <footer className="rz-footer rz-footer--sticky"><button form="join" className="rz-btn rz-btn--display rz-btn--block" disabled={join.busy}><Pending busy={join.busy} words={'Joining…'}>{'Join'}</Pending></button></footer>
   </RzScreen></ZoneContext.Provider>;
 }
