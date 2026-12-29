@@ -1,6 +1,6 @@
 # NeedsBand
 
-The full-width line directly below the [JobBand](../JobBand/README.md) on a race: what the race still needs to reach Results, the same sentence for every role and the zone lead. Spec: race-flow.md "New components"; rules in `components/bundle.css`. The sentence comes from `raceNeeds` in `src/shared/race-flow.ts`.
+Place the full-width NeedsBand below the [JobBand](../JobBand/README.md) on a race. It tells every role, including the zone lead, what the race still needs to reach Results. The sentence comes from `raceNeeds` in `src/shared/race-flow.ts`. See "New components" in race-flow.md and the rules in `components/bundle.css`.
 
 **Markup** (icon paths from [Icon](../Icon/README.md))
 

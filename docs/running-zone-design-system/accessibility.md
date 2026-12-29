@@ -11,7 +11,7 @@ The target is WCAG 2.2 AA. Outdoor phone use needs larger targets, heavier type,
 - **Never colour alone.**
   - Every status carries a word: "Not started", "Heats running", "Did not finish", "Kept · lead will check", "TIE", "Q".
   - Dashed outlines, gold fills and zone colours reinforce the word; they never replace it.
-- **Targets.** Every control is at least 44 × 44 (`size-touch`). The older RunnerTile reference is 150px tall. The current RunnerButton is 72px tall, or 48px when more than nine runners are unplaced. The relay-team variant is at least 104px tall. Footer actions are 52-56px tall.
+- **Targets.** Every control is at least 44 × 44 (`size-touch`). The older RunnerTile reference is 150px tall. The current RunnerButton is 72px tall. The relay-team variant is at least 104px tall. Footer actions are 52-56px tall.
 - **Focus.**
   - A solid 3px `navy` outline 2px outside the element; `gold` on `navy` and `scoreboard`.
   - Never remove it, and never rely on a colour change alone.

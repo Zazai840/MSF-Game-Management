@@ -6,7 +6,7 @@ Read this file first, then [race-flow.md](race-flow.md) (the race-first flow to 
 
 1. **Readable in a sunny field.** Volunteers stand outdoors, often in glare, holding a stopwatch in the other hand. Use high contrast (`navy` on `paper` or `card`), big type, and nothing lighter than weight 600.
 2. **One job per screen.** Each task screen asks one question in `display-prompt` ("Who came 3rd?") and gives one way forward at the foot. Lists and menus use `display-screen` instead.
-3. **Thumb first.** Every target is at least `size-touch` (44px). Main actions sit at the bottom in the ActionFooter. The older RunnerTile reference is 150px tall. The current RunnerButton is 72px tall, or 48px when more than nine runners are unplaced. Its relay-team variant is at least 104px tall.
+3. **Thumb first.** Every target is at least `size-touch` (44px). Main actions sit at the bottom in the ActionFooter. The older RunnerTile reference is 150px tall. The current RunnerButton is 72px tall. Its relay-team variant is at least 104px tall.
 4. **Sporty, not childish.** Use condensed italic display capitals, slanted tags, speed stripes and a hard-edged tile lift. No mascots, cartoons, emoji or bouncy animation.
 5. **Rooted in the community.** The 8-point star (two overlapping squares) echoes Islamic geometric pattern and the star in the MSF logo. Use it as a quiet texture and as the "medal" shape, never as decoration for its own sake.
 6. **Warn, don't block.** A suspicious value (wrong-section wristband, time faster than the place before or slow for the race) gets an amber warning with **Fix** and **Keep**. Keep always works; most kept warnings are flagged for a zone lead. Only a value that cannot be true (a time with seconds over 59, or faster than anyone runs) is refused.

@@ -1,6 +1,6 @@
 # Button
 
-Every action in the app. All variants are at least 44px tall and use `radius-lg` or `radius-pill`.
+Use these button variants for app actions. Every variant is at least 44px tall and uses `radius-lg` or `radius-pill`.
 
 **Variants**
 

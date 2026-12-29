@@ -1,6 +1,6 @@
 # StatusTag
 
-A small pill that states a row's status in words.
+Use a small pill to state a row's status in words.
 
 **Variants**
 - `--kept` / `--warn`: `warn-soft`, `warn-line` border, `warn-ink` text. A value kept despite a warning ("Kept · lead will check") or a list row that needs a look ("Counts differ").

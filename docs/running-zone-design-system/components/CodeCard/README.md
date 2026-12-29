@@ -1,6 +1,6 @@
 # CodeCard
 
-Shows a code someone has to read out or type: the day code and the lead code on Day setup (screen 30).
+Use this card to display the day code and lead code on Day setup (screen 30).
 
 **Anatomy**
 1. Label (`display-eyebrow`, `ink-muted`): "Day code", "Lead code".

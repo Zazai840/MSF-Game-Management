@@ -1,6 +1,6 @@
 # Race flow mockups
 
-The nine screens of the race-first flow in [../race-flow.md](../race-flow.md), at phone size (390 × 844). Each screen comes in two forms:
+These mockups show the nine screens in the race-first flow in [../race-flow.md](../race-flow.md), at phone size (390 × 844). Each screen has a PNG and an HTML file:
 
 - **`<name>.png`:** a picture of the screen at 2× (780 × 1688). Use it to see the layout.
   - These were rendered with stand-in fonts (a condensed grotesque for Saira, Liberation Sans for Nunito), because the renderer couldn't reach Google Fonts.
@@ -23,4 +23,4 @@ The nine screens of the race-first flow in [../race-flow.md](../race-flow.md), a
 | 7 · Race as Timer | `N7-Timer.png`, `html/N7-Timer.html` | 7. Timer |
 | 8 · Race as Zone lead | `N8-Lead.png`, `html/N8-Lead.html` | 8. Zone lead |
 
-The mockups show sample data (wristbands 2031–2038, Girl Cubs R4). Where a mockup and race-flow.md disagree, race-flow.md wins. For example, the 6-runner soft warning and the Undo "changed since" toast are specified in the plan but not drawn here.
+The mockups use sample data: wristbands 2031-2038 and Girl Cubs R4. If a mockup disagrees with race-flow.md, follow race-flow.md. For example, the plan specifies the 6-runner soft warning and the Undo "changed since" toast, but neither appears in the mockups.

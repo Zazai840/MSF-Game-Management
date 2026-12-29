@@ -1,6 +1,6 @@
 # OrderRow
 
-A row of Check the order: place, wristband and a drag handle. Arrow keys on the handle move the row too. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
+Use an OrderRow to show a place, wristband and drag handle in Check the order. The handle also moves the row with the arrow keys. See "New components" in race-flow.md and the rules in `components/bundle.css`.
 
 **Markup** (icon paths from [Icon](../Icon/README.md))
 

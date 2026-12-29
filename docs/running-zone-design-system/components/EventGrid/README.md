@@ -1,6 +1,6 @@
 # EventGrid
 
-A two-column grid of section cells under each event heading on Results (screen 25), with a legend.
+On Results (screen 25), use this two-column grid to show section cells under each event heading. Include a legend.
 
 **Cells:** each is an `<a>` to that section's leaderboard. The label is "R4 · Girl Cubs" and the status is in words.
 - **Not started** (`--idle`): transparent, dashed `line-strong` outline, "Not started".

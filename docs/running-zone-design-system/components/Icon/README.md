@@ -1,6 +1,6 @@
 # Icon
 
-The app's line icons: a 24px grid, 2.2px stroke in `currentColor`, round caps and joins, no fill. Drawn for this system. There is no third-party icon set; draw new icons to the same rules.
+Use this set of app line icons on a 24px grid. Each icon has a 2.2px `currentColor` stroke, round caps and joins, and no fill. Draw new icons to the same rules; do not add a third-party icon set.
 
 **Markup:** inline SVG, so the colour follows the text. Add `rz-icon--bold` (2.6px) for chevrons and small sizes.
 

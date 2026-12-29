@@ -1,6 +1,6 @@
 # EventTabs
 
-Races · Relays on Home, and an event's tabs in Results: a segmented control, one equal column per tab. Home's Races holds races and hurdles events, Relays the relays. The last tab is remembered per phone. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
+Use this segmented control for Races and Relays on Home and for an event's tabs in Results. Give each tab equal width. Home's Races holds races and hurdles events, Relays the relays. The last tab is remembered per phone. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
 
 **Markup** (icon paths from [Icon](../Icon/README.md))
 

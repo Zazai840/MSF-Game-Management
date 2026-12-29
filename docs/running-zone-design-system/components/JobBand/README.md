@@ -1,6 +1,6 @@
 # JobBand
 
-The full-width band directly below the app bar, on Races and on a race, naming your job on the job's colour. It opens Switch job. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
+Place the full-width JobBand below the AppBar on Races and race screens. It names the current job on that job's colour and opens Switch job. See "New components" in race-flow.md and the rules in `components/bundle.css`.
 
 **Markup** (icon paths from [Icon](../Icon/README.md))
 

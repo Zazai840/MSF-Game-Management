@@ -1,6 +1,6 @@
 # Motifs
 
-The three brand marks of the system. Copy the SVG exactly; don't redraw them.
+This file defines the system's three brand marks. Copy each SVG exactly; do not redraw it.
 
 ## 8-point star (badge)
 

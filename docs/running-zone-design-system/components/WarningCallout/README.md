@@ -1,6 +1,6 @@
 # WarningCallout
 
-An amber box under a field or slot that says what looks wrong and offers **Fix** or **Keep**.
+Use an amber callout below a field or slot to explain a suspicious value and offer **Fix** or **Keep**.
 
 **When it shows**
 - On Next, when a value is suspicious:

@@ -2,8 +2,6 @@
 
 > **Built as the race flow.** The volunteer and lead flows below (screens 2-24, 27-29) are replaced by [race-flow.md](race-flow.md): Races (Home), New race, Switch job and the race screen per role. Results, Day setup and Join keep the screens here, except that Join adds the job choice and Results and Day setup open from the lead's bar (see "The lead's bar" below).
 
-> **Superseded in part.** [race-flow.md](race-flow.md) replaces the volunteer and zone-lead flows below (screens 2-24 and 27-29). Join, Results, and Day setup still apply, except where race-flow.md changes them.
-
 This file records how the original 32 screens were built from this system. It is a reference for that design, not a description of the current app. Screen numbers match the review pack ("Running Zone: screens for review", 18 October 2026). For current race-flow behavior, use [race-flow.md](race-flow.md).
 
 Every screen:

@@ -1,6 +1,6 @@
 # ZoneSwitcher
 
-Four icon tabs in the hero AppBar, one per rulebook zone: Running, Jumping, Throwing, Challenge.
+Use four icon tabs in the hero AppBar, one for each rulebook zone: Running, Jumping, Throwing, and Challenge.
 
 **Use**
 - Show it only when the day has more than one zone set up. A single-zone day (Running only, as now) leaves it out, and the zone name in the hero says where you are.
@@ -11,7 +11,7 @@ Four icon tabs in the hero AppBar, one per rulebook zone: Running, Jumping, Thro
 **The consumer provides:** the list of zones that exist today, their hrefs and which one is current.
 
 **Tokens**
-- `running`, `jumping`, `throwing`, `challenge` on `navy` (4.8–6.2:1).
+- `running`, `jumping`, `throwing`, `challenge` on `navy` (4.8-6.2:1).
 - `on-navy` and `scoreboard-muted` labels.
 - `radius-tab`, `size-touch`, type style `micro`.
 

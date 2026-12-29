@@ -1,6 +1,6 @@
 # ReorderList
 
-The finishing order as rows that can be dragged into a new order (screen 15), followed by the runners who were not placed.
+On the original Check the order screen (screen 15), show placed runners in draggable rows and list unplaced runners below them.
 
 **Use**
 - Placed rows sit in an `<ol>`: place (Saira), wristband (20px 800), then a drag handle.
