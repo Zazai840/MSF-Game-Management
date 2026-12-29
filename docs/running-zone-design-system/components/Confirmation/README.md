@@ -1,6 +1,8 @@
 # Confirmation
 
-The screen after any job is saved (screen 9): a gold star with a tick, a one-word title, the thank-you line and what was saved.
+> **Race flow:** the save confirmation screen was replaced by a Toast with Undo on Races. Keep this older screen recipe only as a reference.
+
+The original screen after a job was saved (screen 9): a gold star with a tick, a one-word title, the thank-you line, and what was saved.
 
 **Use**
 - Centred block, then the ActionFooter:

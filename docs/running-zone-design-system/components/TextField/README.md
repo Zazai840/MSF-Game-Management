@@ -1,6 +1,6 @@
 # TextField
 
-A labelled input. The numeric version is the workhorse: big tabular digits in a 64px box.
+A labelled input. The numeric version shows large tabular digits in a 64px box.
 
 **Variants**
 - **Numeric** (default): wristband numbers and place times.

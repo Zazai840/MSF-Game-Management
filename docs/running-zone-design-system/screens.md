@@ -1,10 +1,10 @@
 # Screen recipes
 
-> **Built as the race flow.** The volunteer and lead flows below (screens 2–24, 27–29) are replaced by [race-flow.md](race-flow.md): Races (Home), New race, Switch job and the race screen per role. Results, Day setup and Join keep the screens here, except that Join adds the job choice and Results and Day setup open from the lead's bar (see "The lead's bar" below).
+> **Built as the race flow.** The volunteer and lead flows below (screens 2-24, 27-29) are replaced by [race-flow.md](race-flow.md): Races (Home), New race, Switch job and the race screen per role. Results, Day setup and Join keep the screens here, except that Join adds the job choice and Results and Day setup open from the lead's bar (see "The lead's bar" below).
 
-> **Superseded in part.** [race-flow.md](race-flow.md) replaces the volunteer and zone-lead flows below (screens 2–24 and 27–28). Join, Results and Day setup still apply, except where race-flow.md changes them.
+> **Superseded in part.** [race-flow.md](race-flow.md) replaces the volunteer and zone-lead flows below (screens 2-24 and 27-29). Join, Results, and Day setup still apply, except where race-flow.md changes them.
 
-How each of the app's 32 screens is built from this system. Screen numbers match the review pack ("Running Zone: screens for review", 18 October 2026). Copy stays as it is in the app today unless a line below says otherwise.
+This file records how the original 32 screens were built from this system. It is a reference for that design, not a description of the current app. Screen numbers match the review pack ("Running Zone: screens for review", 18 October 2026). For current race-flow behavior, use [race-flow.md](race-flow.md).
 
 Every screen:
 - Starts `<div class="rz-screen rz-zone-running">`.
@@ -19,7 +19,7 @@ Every screen:
 - Results and Day setup have no back link: the bar is the way between the three screens. Every deeper lead screen keeps its back link and has the bar. A phone that is not a lead's never shows the bar.
 - The layout is the same at every width.
 
-Volunteer task screens use the back link only. Zone-lead screens (22–32) also show a **Breadcrumb** under the AppBar. With more than four levels, it starts with "…".
+Volunteer task screens use the back link only. Zone-lead screens (22-32) also show a **Breadcrumb** under the AppBar. With more than four levels, it starts with "…".
 
 ## Joining
 
@@ -45,7 +45,7 @@ Volunteer task screens use the back link only. Zone-lead screens (22–32) also 
 - `rz-section` "Already at the start line": ListRows such as "60m Girl Cubs" with meta "R4 · Heat 4".
 - `rz-section` "Check in a new race": ListRows 60m, 60m Hurdles, 200m, 400m.
 
-**4 Check in: pick the section.** `display-screen` "60m: which section?". ListRows "Boy Beavers" … "Girl Scouts", each with an `rz-code-tag` (R1–R6) on the right.
+**4 Check in: pick the section.** `display-screen` "60m: which section?". ListRows "Boy Beavers" … "Girl Scouts", each with an `rz-code-tag` (R1-R6) on the right.
 
 **5 Check in: type the first wristband**
 - Prompt: meta "60m · Girl Cubs", question "Runner 1: wristband number?" (compact prompt modifier, because the keyboard is open).
@@ -134,7 +134,7 @@ Volunteer task screens use the back link only. Zone-lead screens (22–32) also 
 - Stacked choices "No run-off needed", "Run-off held", "Decided without a run-off". The last two show "Order, 2nd first" with OrderRows (place from the tie's first place, the number, its heat below) that keep same-race order.
 - Comment (needed only for Decided without a run-off), then a docked "Save tie" with its reason above while it cannot save. Saving shows "Tie saved" and goes back.
 
-**25 Confirm the medals.** A full screen at `/results/<code>/confirm-the-medals`, opened from a Races card, the Final tab, or the Heats tab of a timed event; Back (the only way out) returns there:
+**Confirm the medals (new screen).** A full screen at `/results/<code>/confirm-the-medals`, opened from a Races card, the Final tab, or the Heats tab of a timed event; Back (the only way out) returns there:
 - Lead header "Confirm the medals" with the event code (the action, as on Results without a final and each Reopen: "Reopen heats"); the back arrow's fallback is the event. Prompt: meta "200m · Boy Cubs · 3 heats · no final" ("... · 2 heats · final" on a final), no question (the header says it), help "Check the places, then confirm. They go to the Day export."
 - "Settle first" and "Worth a look": IssueCards, each with one small button naming its action and thing: "Settle tie" (the tie screen), "Open Heat 3" (the race page), "Open 2041" (the runner sheet over the screen). Settle first's are primary. A section with nothing in it is left out.
 - "Medal places": "A place is wrong? Tap Fix beside it.", then a row per place: the place on a gold star, the number or team, its race and time below ("Heat 2 · 10.00"; "Final" on a final), a TIE tag while an open tie holds it, and a small "Fix" with the pencil, which opens that race on Correct times (Correct finishing order on a final) and comes back here.
@@ -151,7 +151,7 @@ Volunteer task screens use the back link only. Zone-lead screens (22–32) also 
 **26 Results: one event's leaderboard**
 - The scoreboard surface: compact AppBar on `scoreboard` with the star pattern, back link "Results" in gold.
 - `rz-board-title` "60m / Girl Cubs" with an R4 code tag, the live chip "Heats running · 5 races", and the note "Top 8 · Q = fastest 6".
-- Leaderboard: qualifiers (star rank, Q tag, gold time), the qualifying line, places 7–8 with plain ranks, then places outside the top 8 as `--outside` rows. Tied rows carry a TIE tag.
+- Leaderboard: qualifiers (star rank, Q tag, gold time), the qualifying line, places 7-8 with plain ranks, then places outside the top 8 as `--outside` rows. Tied rows carry a TIE tag.
 - Below the event's tabs, on every tab: one Callout per open To check problem in the To check words, with one primary Button: "Decide the tie" for a tie, else "Check Heat 1", which opens that race's page (the heat's own row below stays "Open Heat 1").
 - Heats tab, top to bottom: the scoreboard; `rz-section` "Heats" with a ListRow per heat; Confirm the medals (an event with no Final tab); a closed Disclosure "More" with "Reopen heats" and "Results without a final" when either applies; `rz-section` "Deleted races" with its rows only when the event has a deleted race.
 

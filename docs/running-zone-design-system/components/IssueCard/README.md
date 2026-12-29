@@ -1,6 +1,8 @@
 # IssueCard
 
-One problem waiting for a zone lead on the To check list (screen 23).
+> **Race flow:** screen 23, the separate To check list, was removed. The `rz-issue` shape remains in use for Notes and Worth a look.
+
+One problem waiting for a zone lead, or one item in a Notes or Worth a look list.
 
 **Use**
 - Newest first, in `<ul class="rz-issues">`.

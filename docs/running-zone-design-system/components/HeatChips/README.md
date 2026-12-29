@@ -1,6 +1,6 @@
 # HeatChips
 
-One chip per race of an event group, then "+" for the next heat and, once every heat is saved, "+ Final". States follow the viewer's step. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
+One chip per race of an event group, then "+" for the next heat and, once every heat's times are done, "+ Final". States follow the viewer's step. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
 
 **Markup** (icon paths from [Icon](../Icon/README.md))
 

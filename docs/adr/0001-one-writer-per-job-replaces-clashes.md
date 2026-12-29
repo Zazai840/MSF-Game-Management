@@ -1,13 +1,15 @@
 # One writer per job replaces clashes
 
-Superseded by [ADR 0003](0003-race-flow-drops-holds.md): no part of the race flow has holds.
+Superseded by [ADR 0003](0003-race-flow-drops-holds.md): the race flow has no holds.
 
-Until the race screen, any volunteer could save any part of a race (its runners, finishing order or times) from their own phone, so two people could save different versions without seeing each other's. The app kept both as a clash and a zone lead chose which stood. We replaced that with one writer per job: each job (check-in, the finishing order, the times) on an event has at most one hold, every phone sees every entry live, a saved race can only be changed by a lead at its exact current version, and the server refuses any other write ("Ali took over the times", "Not saved - check your entries and enter it again") instead of keeping it. With no way left to make two versions, the clash records, the lead's version chooser, the volunteers' clash notice and the clash To check item were removed.
+Before the race screen, any volunteer could save a race part (runners, finishing order, or times) from their phone. Two volunteers could save different versions without seeing each other's changes. The app kept both versions as a clash, and a zone lead chose which one to keep.
 
-The trade-off: a volunteer can no longer just type into any job; they must hold it, or take it over after a confirm. In return volunteers never meet two versions, and leads never have to choose between them.
+We replaced clashes with one writer per job. Each job (check-in, finishing order, or times) for an event has at most one hold. Every phone sees each entry live. A saved race can be changed only by a lead who has its current version. The server refuses any other write, such as "Ali took over the times" or "Not saved - check your entries and enter it again", instead of saving it. With no way to create two versions, we removed clash records, the lead's version chooser, the volunteers' clash notice, and the clash To check item.
+
+The trade-off is that a volunteer must hold a job or take it over after a confirmation. In return, volunteers never see two versions, and leads never have to choose between them.
 
 ## Consequences
 
-- Bringing clashes back means bringing back stored competing versions (`race_part_saves`, dropped in the race screen build) and their lead screen.
-- Entries typed on a phone with no signal are not kept or replayed: a write that arrives after someone took over, or after the race moved on, is refused rather than stored for a lead.
-- A phone that dies holding a job blocks nobody: anyone can Take over, and a lead can save a race stuck waiting on someone's Submit Race.
+- To bring clashes back, restore the stored competing versions (`race_part_saves`, removed in the race-screen build) and the lead screen for choosing between them.
+- Entries typed on a phone without a signal are not saved or replayed. The server refuses a write that arrives after someone took over or after the race moved on, rather than storing it for a lead.
+- A phone that loses power while holding a job blocks no one. Anyone can take over. A lead can save a race that is stuck waiting for someone's Submit Race.
