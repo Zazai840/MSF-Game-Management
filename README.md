@@ -13,8 +13,6 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
 
-### [Open the live app &rarr;](https://msfolympics.app)
-
 </div>
 
 ---
