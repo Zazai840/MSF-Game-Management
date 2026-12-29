@@ -1,6 +1,6 @@
 # WristbandChip
 
-A pill for each wristband number already entered on check-in (screens 6–7); tapping it changes the number.
+On check-in (screens 6-7), show each entered wristband number in a pill. Tapping a pill lets the volunteer change that number.
 
 **Use**
 - Chips sit above the number field in entry order, in `<ul class="rz-chips">`, followed by the hint "Tap a number above to change it."

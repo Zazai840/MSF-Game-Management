@@ -1,8 +1,8 @@
 # JobCard
 
-> **Race flow:** now used only on Join and the Switch job sheet, as radio cards (`rz-jobcard`, `role="radio"`), one per job plus Zone lead. Home is the races list.
+> **Race flow:** JobCards appear only on Join and the Switch job sheet. They are radio cards (`rz-jobcard`, `role="radio"`), one per role. Home lists races instead.
 
-A large tappable card on Home and the Dashboard that opens one job.
+The original screen used these large cards on Home and the Dashboard. Keep the markup below as a reference; the current flow uses radio cards.
 
 **Use**
 - One card per job, in a `<ul class="rz-jobs">`. The whole card is one `<a href>`.

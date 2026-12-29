@@ -1,6 +1,6 @@
 # AppBar
 
-The navy bar at the top of every screen: the hero version on Home, the compact version everywhere else.
+Use the AppBar at the top of every screen. Choose the hero version on Home and the compact version on all other screens.
 
 **Use**
 - **Hero** (`rz-appbar--hero`) only on Home (screens 2 and 21). It holds:

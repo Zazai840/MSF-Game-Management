@@ -1,6 +1,6 @@
 # Toast
 
-After a step is saved, on Races: what was saved, with Undo. Undo reverses only your own save. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
+After a step is saved, show a Toast on Races with the saved step and an Undo action. Undo reverses only the viewer's own save. See "New components" in race-flow.md and the rules in `components/bundle.css`.
 
 **Markup** (icon paths from [Icon](../Icon/README.md))
 

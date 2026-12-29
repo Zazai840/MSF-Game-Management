@@ -1,6 +1,6 @@
 # WarningCallout
 
-An amber box under a field or slot that says what looks wrong and offers **Fix** or **Keep**.
+Use an amber callout below a field or slot to explain a suspicious value and offer **Fix** or **Keep**.
 
 **When it shows**
 - On Next, when a value is suspicious:
@@ -9,9 +9,9 @@ An amber box under a field or slot that says what looks wrong and offers **Fix**
   - counts that disagree.
 
 **Content**
-- Two sentences, from the warning copy in the README: what is odd, then the rule or the way out.
+- Say what is wrong and what to do. Use two sentences when the warning needs both facts.
 - **Fix …** (primary) puts focus back in the field with the value selected.
-- **Keep** (secondary) accepts the value, marks it with a Kept tag, and adds it to the lead's To check list.
+- **Keep** (secondary) accepts the value and marks it with a Kept tag. Values that need lead review appear in To check.
 - The main button is on the right, as in the race-step footers: secondary first, primary last.
 
 **Blocking errors** (wrong day code): the same box with no actions. A failed request reads "Could not connect - try again" when the phone cannot reach the app, or "Not saved - try again" when the app fails the save without a reason of its own.

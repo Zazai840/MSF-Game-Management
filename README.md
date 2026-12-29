@@ -4,7 +4,7 @@
 
 # Running Zone
 
-**Race day, run from the phones in volunteers' pockets.**
+**Run race day from the phones volunteers carry.**
 
 [![verify](https://github.com/Zazai840/MSF-Game-Management/actions/workflows/verify.yml/badge.svg)](https://github.com/Zazai840/MSF-Game-Management/actions/workflows/verify.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -25,28 +25,26 @@
 
 ## Why it exists
 
-Picture the field on race day. A child crosses the line. A volunteer squints at a wristband in the sun. Another holds a stopwatch and a clipboard. Most of them have never done this job before.
+Volunteers used to record each race on paper. The sheets could smudge, tear, or blow away. After the last race, someone had to type the results into the scoring workbook.
 
-Paper used to carry the whole day. Paper smudges, tears and blows away. After the last race, someone had to type every sheet in by hand.
-
-Running Zone puts the day on the phones volunteers already carry. Each person does one job. Every tap reaches the server at once. Zone leads catch mistakes while the runners are still on the field. When the last race ends, one download gives the scoring team the whole day in their own spreadsheet.
+Most volunteers have not done this job before. Each volunteer gets one role on a phone: check runners in, record the finishing order, or enter times. Zone leads review problems and download the day's results for the scoring team.
 
 ## What it does
 
-- **One phone, one job.** The start line types wristbands. The finish line taps the order. The timer types the times.
-- **Phones work together.** Several phones share a race and see each other's entries within seconds.
-- **Nothing gets lost.** Every tap saves straight away. A dropped signal or a flat battery costs nothing.
-- **Mistakes get caught, not punished.** A wrong wristband or an odd time turns amber. One tap fixes it.
-- **Leads see everything.** Live leaderboards show the qualifiers, the medals and every correction.
-- **No retyping.** The day downloads as the exact workbook the scoring team already uses.
-- **It suits a sunny field.** Big buttons, strong contrast, and an icon on the home screen.
-- **Children stay anonymous.** The app knows each runner by wristband number alone.
+- **One phone, one job.** The start line enters wristband numbers. The finish line records the order. The timer enters each place's time from a photo finish or stopwatch.
+- **Phones share race updates.** Volunteers working on the same race see each other's saved entries.
+- **Changes save to the server.** Phones refresh their data when they reconnect.
+- **Warnings help catch mistakes.** A suspicious wristband number or time gets an amber warning. The volunteer can fix it or keep it; some kept warnings appear for the zone lead to review.
+- **Leads review results.** Zone leads can check problems, settle ties, confirm medals, and see qualifiers and medal places. Race records include notes and saved versions.
+- **The export avoids retyping.** The day export uses the workbook layout the scoring team already uses.
+- **The screens work outdoors.** Large buttons, strong contrast, and a home-screen icon help volunteers use the app on a phone.
+- **Children stay anonymous.** The app identifies each runner by wristband number, not by name.
 
 ## Access
 
-Running Zone serves MSF Olympics volunteers and zone leads. We keep sign-in details private.
+Running Zone is for MSF Olympics volunteers and zone leads. Sign-in details are private.
 
-**Email [zazenquiries@gmail.com](mailto:zazenquiries@gmail.com) to get access.**
+**Email [zazenquiries@gmail.com](mailto:zazenquiries@gmail.com) to request access.**
 
 ## Screenshots
 
@@ -101,9 +99,9 @@ Running Zone serves MSF Olympics volunteers and zone leads. We keep sign-in deta
 | Data | PostgreSQL |
 | Live updates | Server-sent events |
 | Export | Excel workbook |
-| Tests | Vitest, and Playwright on iPhone, Android and desktop |
+| Tests | Vitest, and Playwright on iPhone, Android, and desktop |
 | Hosting | Railway |
 
 ## Get in touch
 
-One author builds and runs Running Zone. Email [zazenquiries@gmail.com](mailto:zazenquiries@gmail.com) with questions, access requests or ideas.
+One author builds and runs Running Zone. Email [zazenquiries@gmail.com](mailto:zazenquiries@gmail.com) with questions, access requests, or ideas.

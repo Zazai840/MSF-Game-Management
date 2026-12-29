@@ -1,13 +1,13 @@
 # Race flow: implementation plan
 
-A plan for rebuilding the Running Zone around races instead of jobs. It **replaces the volunteer and lead flows in [screens.md](screens.md)**. Results, Day setup and Join keep their screens from screens.md except where this plan changes them.
+This plan defines the race-first version of Running Zone. It **replaces the volunteer and lead flows in [screens.md](screens.md)**. Join, Results, and Day setup keep their screens from screens.md except where this plan changes them.
 
 Sources of truth, in order:
 1. **This plan:** behaviour, data and rules.
-2. **The mockups:** in the repo copy, the folder [`mockups/`](mockups/README.md) next to this file holds every screen as a PNG and as exact HTML. Online, they're on the canvas "Running Zone style directions", page **New race flow** (https://claude.ai/artifact/QATypwSYJ5fNyQcBUxjh7p). Each section below names its screen (artboard `N6-FinishLine` is `mockups/N6-FinishLine.png` and `mockups/html/N6-FinishLine.html`). Where a mockup and this plan disagree, this plan wins.
+2. **The mockups:** use the local files for layout and copy. The [`mockups/`](mockups/README.md) folder beside this file contains each screen as a PNG and exact HTML. The same mockups are on the "Running Zone style directions" canvas, page **New race flow** (https://claude.ai/artifact/QATypwSYJ5fNyQcBUxjh7p). Each section below names its screen. For example, artboard `N6-FinishLine` is `mockups/N6-FinishLine.png` and `mockups/html/N6-FinishLine.html`. If a mockup disagrees with this plan, follow the plan.
 3. **The design system:** [README.md](README.md), `tokens.json` / `tokens.css` and `components/bundle.css`. Reuse its components and tokens; the new patterns are specified in "New components" below.
 
-Before writing code, read the existing codebase's models, routes and realtime/refresh mechanism. Map this plan onto them. Don't create parallel models. If something below has no home in the current data, stop and ask rather than invent a backend.
+Before writing code, inspect the existing models, routes, and realtime or refresh mechanism. Fit this plan to them; do not create parallel models. If a requirement has no place in the current data, stop and ask instead of inventing a backend.
 
 ## Goals and non-goals
 
@@ -28,7 +28,7 @@ Before writing code, read the existing codebase's models, routes and realtime/re
 |---|---|---|
 | Event type | Races, Hurdles, Relays | What kind of event it is, stored with it. Home's tab follows from it: races and hurdles on Races, relays on Relays. |
 | Event | A distance within a type: 60m, 200m, 400m (Races); 60m Hurdles (Hurdles); 4x50m Relay and 4x100m Relay (Relays) | Comes from Day setup's Events; New race only offers switched-on events. |
-| Section | Boy Beavers … Girl Scouts, with a code per event (R1–R6 for 60m; other events have their own codes, such as R16) | Use the existing code data. |
+| Section | Boy Beavers … Girl Scouts, with a code per event (R1-R6 for 60m; other events have their own codes, such as R16) | Use the existing code data. |
 | Event group | One event × one section ("60m · Girl Cubs · R4") | One card on Home. Holds its races. |
 | Race | One run of an event group: Heat *n* or the Final | The next heat is the highest live heat + 1 (decision 4). Every event type uses "Heat": 200m and 400m runs that today's app calls "Race 1" become "Heat 1". Chips read "H1", "H2"; everywhere else write "Heat 1". |
 | Step | Runners, Finishing order or Times, per race | Status is derived; see below. |
@@ -158,8 +158,8 @@ One route per race (`/races/:raceId`), the same shell for every role.
 - A 4-column grid with **one slot for every runner in the race** (1st … *n*th).
 - Placed slots are navy: gold ordinal plus wristband. Tap one to empty it: its runner is among the runner buttons again. Any number of slots can be empty, and each keeps its time.
 - The current place is the lowest empty one, gold: "3RD ?", `aria-current="step"`.
-- Empty slots are dashed: "4TH –".
-- The grid grows with the runner count; 9–12 runners make 3 rows.
+- Empty slots are dashed: "4TH -".
+- The grid grows with the runner count; 9-12 runners make 3 rows.
 
 **Prompt (compact):** meta "Heat 4 · 8 runners · 6 to place", question "Who came *3rd?*".
 
@@ -216,15 +216,15 @@ Relays run in the race flow like Races and Hurdles: a step per role, each step m
 
 **Start line on a heat** (TeamCard)
 - Like individual check-in: prompt meta "Heat 2 · 2 teams · 7 children here", question "Team 5 · 2nd leg: wristband number?", one number box. Typing a child checks them in: there is no Here per child.
-- Above the box, the team being typed as four leg chips in a raised card ("Team 5", "1 of 4"): the leg being typed in `gold`, a typed leg with its wristband, a leg still to come dashed with "–".
+- Above the box, the team being typed as four leg chips in a raised card ("Team 5", "1 of 4"): the leg being typed in `gold`, a typed leg with its wristband, a leg still to come dashed with "-".
 - Each leg is checked as at individual check-in, on Next and again on the server at save, in the amber callout under the box:
   - Refused, with **Fix number** only: a child already in this team ("2041 is already in this team.") or in another team of this heat ("2041 is already in Team 3 in this heat. Each child runs for one team.").
   - Warned, with **Fix number** / **Keep**: an unknown number, another section's, a child who ran in another heat of this relay ("2022 already ran in Heat 1, in Team 2."), or a child in a team of another relay. A kept warning is saved with the leg and shows in To check for a lead.
 - The footer pairs **That's everyone** and **Next**. Next moves to the next leg; on the 4th leg it reads **Save Team 5** and saves the team, then asks for the next team's 1st leg. With 1-3 legs typed and the box empty, a small **Save Team 5 with 3** under the box saves a short team.
 - A part-typed team lives only on its phone: other phones do not see it, a reload loses it, and That's everyone is greyed while one is open.
 - The team number is set at save: the prompt's "Team 5" comes from the live read, and if another phone saved Team 5 first this team saves as Team 6, with no refusal. The status line names the number it got: "Team 6 checked in: 2041, 2042, 2043, 2044".
-- **Still to run** follows the box when a team is taken off a heat or did not run: each team with its four wristbands ("–" for an empty leg) and **Add**, which puts it in the heat with every child checked in. With none, the section is not shown.
-- **In this heat** lists the teams in the heat: "Team 5" with **Take off**, "Runs short · 3 of 4" under the name for a short team (it never blocks the race), then its four leg chips side by side, each with a grip under it. An empty leg reads "–".
+- **Still to run** follows the box when a team is taken off a heat or did not run: each team with its four wristbands ("-" for an empty leg) and **Add**, which puts it in the heat with every child checked in. With none, the section is not shown.
+- **In this heat** lists the teams in the heat: "Team 5" with **Take off**, "Runs short · 3 of 4" under the name for a short team (it never blocks the race), then its four leg chips side by side, each with a grip under it. An empty leg reads "-".
 - Tapping a leg chip opens the box on that leg: "Change Team 3's 2nd leg", the number in the box, **Cancel** / **Save**. The Save is checked against the team's version: a team someone changed meanwhile is refused, "Aisha Noor changed this a moment ago." with **Show latest**, which puts their number in the box.
 - Dragging a grip moves the child to another leg, left or right (arrow keys too). The drop is the team's change with its legs in the new order, every child still checked in. A short team's empty leg drags like a child, so the 4th leg can be a real child. Two drops at once: the second is refused as changed and the phone shows the latest.
 - Grips are hidden on a team another phone has open, and on every team while this phone is changing a leg. They stay until the race is saved; a drop after That's everyone keeps Runners done.
@@ -239,7 +239,7 @@ Relays run in the race flow like Races and Hurdles: a step per role, each step m
 - That's everyone with a team unmarked asks first: "Team 4 is not marked. Record them absent?" with Record them absent / Go back.
 
 **Finish line**
-- Team tiles (RunnerButton, team tile), two to a row: its 4th leg's wristband "2054" (with no 4th leg, its last leg that has a wristband; "–" with no wristband at all), with no team label: the team number is the lane, and after the line nobody knows the lane. `aria-label="2054 came 1st"` ("no wristband came 1st" for "–").
+- Team tiles (RunnerButton, team tile), two to a row: its 4th leg's wristband "2054" (with no 4th leg, its last leg that has a wristband; "-" with no wristband at all), with no team label: the team number is the lane, and after the line nobody knows the lane. `aria-label="2054 came 1st"` ("no wristband came 1st" for "-").
 - The PlacesBoard names a placed team by its 4th leg's wristband, "2054". Prompt meta "Heat 2 · 3 teams · 3 to place", as on races, question "Which team came *1st?*". With no team in it yet: "No team is in this heat yet", on a final "No team is marked Here yet".
 - Footer: "No other team crossed the line" and, on a heat, "+ Team not on the list": a sheet of the teams still to run, each with Add ("Add the team whose 4th leg crossed the line. It takes the next place."), never a typed wristband; "Every team is in a heat already." when none is left. A final has no "+ Team not on the list": its teams are its seeds, call-ups and teams added with "+ Team" at the start line.
 - **Check the order** rows read the 4th leg's wristband, "2064". A team left over has that number on one line and **Did not finish** / **Didn't run** side by side below; "Say what happened to 2 teams first." until each is answered. Didn't run takes the team off the race, back to still to run.
@@ -288,7 +288,7 @@ Build these in `components/bundle.css` alongside the existing ones, using only t
 | **RunnerButton** | Compact runner tile: 3-column grid, 72px tall, radius 36/36/12/12 (a shallow arch), `card`, `shadow-tile`, Saira 900 34px tabular. On press, move down 4px and drop to `shadow-card`. `aria-label="2032 came 3rd"`. This **replaces** the 150px RunnerTile on the finish line. |
 | **OrderRow** | 44px row, grid `44px 1fr 44px`: Saira ordinal, wristband 18px/800, a drag handle button. `card` + `shadow-card`; while dragging, `shadow-raised`. An unplaced row is dashed `line-strong`, with a DNF StatusTag. |
 | **Toast** | Fixed just above whatever is fixed at the foot of the screen (an open sheet, a docked button such as New race, the lead's bar), so it never covers a button; it may cover the "Updated at" line. `navy`, `shadow-raised`. A centred pill as wide as its words (`radius-pill`), 36px tall alone and 44px with a button; a line that wraps to two rows makes it a rounded box (`radius-lg`). Gold tick + 14px/700 message + a gold "Undo" button at least 44px. `role="status"`. 3 seconds, paused while focused; fades and rises in and fades out (150 ms each way), no animation under reduced motion. The "changed since" variant swaps Undo for "Open race" and the message for "Tom Barker changed this" |
-| **TeamCard** | A relay team at the start line. Head row (at least 44px): "Team 5" 18px/800 `navy`, a 13px/700 `warn-ink` note ("Runs short · 3 of 4"), then a small Button Take off at the end. On a heat and on a final its legs are four leg chips side by side (variant A): each 44px tall, `card` with a 2px `line` border and `radius-md`, "1st" 12px/700 `ink-muted` over the wristband ("–" dashed for an empty leg), with a grip under it. On a final the whole card is one `card` with "1st fastest · " before the name and Here / Absent pills in the head; an Absent card is dashed `line-strong`. A dragged leg lifts with `shadow-raised`. |
+| **TeamCard** | A relay team at the start line. Head row (at least 44px): "Team 5" 18px/800 `navy`, a 13px/700 `warn-ink` note ("Runs short · 3 of 4"), then a small Button Take off at the end. On a heat and on a final its legs are four leg chips side by side (variant A): each 44px tall, `card` with a 2px `line` border and `radius-md`, "1st" 12px/700 `ink-muted` over the wristband ("-" dashed for an empty leg), with a grip under it. On a final the whole card is one `card` with "1st fastest · " before the name and Here / Absent pills in the head; an Absent card is dashed `line-strong`. A dragged leg lifts with `shadow-raised`. |
 | **RunnerButton, team tile** | The relay variant of RunnerButton: 2 columns, at least 104px tall, one line (32px), its 4th leg's wristband "2054" with no team label. `aria-label="2054 came 1st"`. |
 
 Update existing READMEs where the new flow changes them:
@@ -304,18 +304,18 @@ Update existing READMEs where the new flow changes them:
 |---|---|
 | 1 Join | Join (adds the job choice) |
 | 2 Home: choose your job | Races (Home); the job lives in the JobBand |
-| 3–4, 10, 16 Pick event / section / race | Races list + HeatChips + New race sheet |
-| 5–8 Check-in steps | Race · Start line |
+| 3-4, 10, 16 Pick event / section / race | Races list + HeatChips + New race sheet |
+| 5-8 Check-in steps | Race · Start line |
 | 9 Saved confirmation | Toast with Undo on Races |
-| 11–14 Finishing order steps | Race · Finish line (PlacesBoard + RunnerButtons) |
+| 11-14 Finishing order steps | Race · Finish line (PlacesBoard + RunnerButtons) |
 | 15 Check the order | Race · Finish line · check the order |
-| 17–19 Times steps | Race · Timer |
-| 20–21 Become a zone lead / lead home | The Zone lead row in the role sheet; Races as lead |
-| 22–23 Dashboard / To check | Removed: issues show on race cards and in the lead's race tabs |
+| 17-19 Times steps | Race · Timer |
+| 20-21 Become a zone lead / lead home | The Zone lead row in the role sheet; Races as lead |
+| 22-23 Dashboard / To check | Removed: issues show on race cards and in the lead's race tabs |
 | 24, 27, 28 Settle tie, runner actions, race detail | The "⋯" race actions sheet and the lead tabs |
-| 25–26 Results, leaderboard | Unchanged; reached from the lead's bar |
+| 25-26 Results, leaderboard | Unchanged; reached from the lead's bar |
 | 29 Heats complete | Removed: a lead makes the final with "+ Final" on the card, after a confirm |
-| 30–32 Day setup | Unchanged; reached from the lead's bar |
+| 30-32 Day setup | Unchanged; reached from the lead's bar |
 | Relay race screen (holds, Take over, Submit Race), the Teams screen and the teams sheet | Relays tab in the race flow, with each team typed into its heat (see "9. Relays") |
 
 ## Build order

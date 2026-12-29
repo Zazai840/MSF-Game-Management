@@ -2,7 +2,7 @@
 
 > **Race flow:** no longer used on race screens; the race's app bar has a back link to Races.
 
-A trail of links under the compact AppBar on zone-lead screens (22–32), so a lead can jump back several levels.
+On zone-lead screens (22-32), place this trail under the compact AppBar so a lead can move back several levels.
 
 **Use**
 - Volunteer task screens don't have one; the AppBar's back link is enough there.

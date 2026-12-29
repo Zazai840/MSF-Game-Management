@@ -1,6 +1,6 @@
 # RaceCard
 
-One event group (an event in one section) on Races: its title, code, a status line for my role, and its HeatChips. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
+On Races, use a RaceCard for one event and section. Show its title, code, status for the viewer's role, and HeatChips. See "New components" in race-flow.md and the rules in `components/bundle.css`.
 
 **Markup** (icon paths from [Icon](../Icon/README.md))
 

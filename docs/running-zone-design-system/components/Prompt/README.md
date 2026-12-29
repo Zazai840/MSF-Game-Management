@@ -1,6 +1,6 @@
 # Prompt
 
-The heading block of a screen. Task screens ask one question (`rz-prompt`); menus and lists get a title row (`rz-heading-row`).
+Use a Prompt for the one question on a task screen (`rz-prompt`). Use a heading row (`rz-heading-row`) to title a menu or list.
 
 **Task prompt** (`rz-prompt`), three lines in this order:
 1. `rz-prompt__meta`: race context with middle dots, `meta` style in `ink-muted` ("60m · Girl Cubs · Heat 4 · 5 runners").

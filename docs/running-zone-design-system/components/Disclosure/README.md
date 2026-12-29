@@ -1,6 +1,6 @@
 # Disclosure
 
-A native `<details>` that hides secondary history: "Saved versions (5)" on a race in detail (screen 28).
+Use a native `<details>` element for secondary history, such as "Saved versions (5)" on a race detail screen (screen 28).
 
 **Use**
 - The summary is a 44px row: a chevron that turns from right to down, then the label with its count in brackets.

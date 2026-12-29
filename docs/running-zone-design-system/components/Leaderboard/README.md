@@ -1,6 +1,6 @@
 # Leaderboard
 
-Standings for one event and section on the dark scoreboard surface (screen 26). This is the only dark screen in the app.
+Use the dark scoreboard surface for standings in one event and section (screen 26). No other app screen uses this surface.
 
 **Board head**
 - The event title (`display-title`), with the section name on its second line in the zone colour.

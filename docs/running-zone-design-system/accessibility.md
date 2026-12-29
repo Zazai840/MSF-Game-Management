@@ -1,6 +1,6 @@
 # Accessibility
 
-The target is WCAG 2.2 AA. Outdoor phone use pushes the rest further: bigger targets, heavier type and higher contrast than the minimum.
+The target is WCAG 2.2 AA. Outdoor phone use needs larger targets, heavier type, and higher contrast.
 
 ## Rules
 
@@ -11,7 +11,7 @@ The target is WCAG 2.2 AA. Outdoor phone use pushes the rest further: bigger tar
 - **Never colour alone.**
   - Every status carries a word: "Not started", "Heats running", "Did not finish", "Kept · lead will check", "TIE", "Q".
   - Dashed outlines, gold fills and zone colours reinforce the word; they never replace it.
-- **Targets.** Everything tappable is at least 44 × 44 (`size-touch`). Runner tiles are 150px tall and footer actions 52–56px.
+- **Targets.** Every control is at least 44 × 44 (`size-touch`). The older RunnerTile reference is 150px tall. The current RunnerButton is 72px tall. The relay-team variant is at least 104px tall. Footer actions are 52-56px tall.
 - **Focus.**
   - A solid 3px `navy` outline 2px outside the element; `gold` on `navy` and `scoreboard`.
   - Never remove it, and never rely on a colour change alone.
@@ -20,14 +20,14 @@ The target is WCAG 2.2 AA. Outdoor phone use pushes the rest further: bigger tar
   - `<label>` tied to every `<input>`.
   - `<ol>` for the place trail, finishing order and leaderboard.
   - `<details>` for disclosures.
-  - `aria-current="page"` on the current zone and the last breadcrumb.
+  - `aria-current="page"` on the current link or tab.
   - `aria-current="step"` on the current place tag and time slot.
 - **Icon-only controls get a name.** "Remove 2041" (chip), "Move 2033" (drag handle), "Edit 1st place time" (pencil). Decorative SVG gets `aria-hidden="true"`.
 - **Display capitals come from CSS** (`text-transform`). The source text stays in sentence case so screen readers read words, not letters.
 - **Reordering has a non-drag route.**
   - Each drag handle also responds to the arrow keys.
   - The "Change order" button opens a list where each row has Move up and Move down buttons.
-- **Live updates.** When new data arrives, update the Updated-at line inside an `aria-live="polite"` region. Don't move focus.
+- **Live updates.** On screens that show an Updated-at line, update it inside an `aria-live="polite"` region when new data arrives. Don't move focus.
 - **Warnings** are announced: the WarningCallout has `role="alert"` when it appears after typing, and its first action takes focus only if the user pressed Next.
 - **Sheets** are modal dialogs.
   - They trap focus and close on Escape and on the Close action.

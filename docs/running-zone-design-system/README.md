@@ -1,4 +1,4 @@
-Running Zone is the phone web app volunteers use to score the MSF Olympics, a sports day run by the Muslim Scout Fellowship for Beavers, Cubs and Scouts across the UK. Volunteers check runners in, record who crossed the line in what order, type times from a stopwatch, and zone leads settle problems and publish results. This system is the **Rulebook Games** direction: the colours of the *MSF Olympics 2026 South Rulebook*, laid out with a modern sports-broadcast feel.
+Running Zone is a phone web app for scoring the MSF Olympics, a sports day run by the Muslim Scout Fellowship for Beavers, Cubs, and Scouts across the UK. Volunteers check runners in, record finishing order, and enter times from a stopwatch. Zone leads settle problems and publish results. This system follows the **Rulebook Games** direction. It uses colours from the *MSF Olympics 2026 South Rulebook* and a sports-broadcast layout.
 
 Read this file first, then [race-flow.md](race-flow.md) (the race-first flow to build: its plan, data rules and new components), [screens.md](screens.md) (the original 32 screens; race-flow.md replaces its volunteer and lead flows) and [accessibility.md](accessibility.md) (contrast pairs and checks). Each component under `components/` has a README with its markup and a live preview. `components/bundle.css` is the reference implementation: copy it, or reproduce its rules exactly.
 
@@ -6,7 +6,7 @@ Read this file first, then [race-flow.md](race-flow.md) (the race-first flow to 
 
 1. **Readable in a sunny field.** Volunteers stand outdoors, often in glare, holding a stopwatch in the other hand. Use high contrast (`navy` on `paper` or `card`), big type, and nothing lighter than weight 600.
 2. **One job per screen.** Each task screen asks one question in `display-prompt` ("Who came 3rd?") and gives one way forward at the foot. Lists and menus use `display-screen` instead.
-3. **Thumb first.** Every target is at least `size-touch` (44px). Main actions sit at the bottom in the ActionFooter, and runner tiles are 150px tall.
+3. **Thumb first.** Every target is at least `size-touch` (44px). Main actions sit at the bottom in the ActionFooter. The older RunnerTile reference is 150px tall. The current RunnerButton is 72px tall. Its relay-team variant is at least 104px tall.
 4. **Sporty, not childish.** Use condensed italic display capitals, slanted tags, speed stripes and a hard-edged tile lift. No mascots, cartoons, emoji or bouncy animation.
 5. **Rooted in the community.** The 8-point star (two overlapping squares) echoes Islamic geometric pattern and the star in the MSF logo. Use it as a quiet texture and as the "medal" shape, never as decoration for its own sake.
 6. **Warn, don't block.** A suspicious value (wrong-section wristband, time faster than the place before or slow for the race) gets an amber warning with **Fix** and **Keep**. Keep always works; most kept warnings are flagged for a zone lead. Only a value that cannot be true (a time with seconds over 59, or faster than anyone runs) is refused.
@@ -73,11 +73,11 @@ There are two Google Fonts families. Load both with one link:
   1. AppBar: hero on Home, compact elsewhere.
   2. Breadcrumb, on zone-lead screens only.
   3. Content, with `space-16` between blocks.
-  4. ActionFooter, sticky at the bottom with the Updated-at line and the screen's actions.
+  4. ActionFooter, sticky at the bottom with the screen's actions. Races and lead screens also show the Updated-at line.
 - **Gaps.**
   - `space-12` between cards.
   - `space-8` between list rows and chips.
-  - `space-14` between runner tiles.
+  - `space-12` between runner rows and `space-10` between runner buttons.
   - `space-10` between stacked footer buttons.
   - Use the steps in `tokens.json` only, never in-between values.
 - **Sizes.**
@@ -85,7 +85,7 @@ There are two Google Fonts families. Load both with one link:
   - Other buttons: `size-button` (52px).
   - Small pill buttons and every other target: at least `size-touch` (44px).
   - Numeric input: `size-field` (64px).
-  - Runner tile: `size-tile` (150px).
+  - Older RunnerTile: `size-tile` (150px). Current RunnerButton: 72px, or 48px when more than nine runners are unplaced. Relay-team runner button: at least 104px.
 
 ## Shape
 
@@ -116,7 +116,7 @@ The design is flat. Cards are set apart by `shadow-card`, a 1.5px inset hairline
 
 ## Iconography
 
-- Icons are inline SVG line icons on a 24px grid: stroke `currentColor`, width 2.2 (2.4–2.6 on small or bold uses), round caps and joins, no fill. The set and its paths are in `components/Icon/README.md`.
+- Icons are inline SVG line icons on a 24px grid: stroke `currentColor`, width 2.2 (2.4-2.6 on small or bold uses), round caps and joins, no fill. The set and its paths are in `components/Icon/README.md`.
 - Icons always sit beside a word, except the drag handle, the chip remove × and the chevron. Those three carry an `aria-label` ("Move 2033", "Remove 2041").
 - **Zone pictograms:** a hurdle for Running, an arc for Jumping, an arrow for Throwing, a target for Challenge. **Job icons:** a flag (Check in), a numbered list (Finishing order), a stopwatch (Times).
 - **Logo.** This system has no logo file. In the app, the event name ("MSF Olympics" in `display-eyebrow`) stands in for it. If the official Muslim Scout Fellowship logo is needed (say on the Join screen), use the file supplied by MSF, unaltered, on `paper`. Never redraw or recolour it.
@@ -143,7 +143,7 @@ Motion is minimal and functional.
 - **Current / selected:** `gold` fill with `navy` text (current place, current time slot), or `aria-current` with a filled zone tab.
 - **Warning:** `warn-soft` + `warn-line` on the field, slot, chip or row that needs a look, plus a WarningCallout or a Kept tag that says why.
 - **Error that blocks** (wrong day code): a WarningCallout under the field with one action. No red text alone.
-- **Loading / stale:** the Updated-at line shows when data last arrived, and a pull down reads again. There is no Refresh button. Don't use spinners over content.
+- **Loading / stale:** Races and lead screens show when data last arrived. Pull down to read again. There is no Refresh button. Don't use spinners over content.
 - **Empty:** a `body` sentence saying what will appear and when ("Races appear here once someone checks runners in.").
 
 ## Building screens

@@ -1,71 +1,71 @@
 # SprintTimer - Photo Finish: how times are read and exported
 
-Research for issue #3 (child of #2, Running Zone app v1 spec). Researched 2026-10-11.
+Research for issue #3, a child of #2 in the Running Zone app v1 spec. Researched 2026-10-11.
 
-Question: how does the finish-line volunteer read each finishing position's time in SprintTimer - Photo Finish (iOS), can the results be exported, and can another app or web page receive the times automatically?
+Question: How does a finish-line volunteer read each place's time in SprintTimer - Photo Finish for iOS? Can the volunteer export results? Can another app or web page receive times automatically?
 
 ## Short answer
 
-- Times are read by hand: after the race the timer scrolls the photo-finish image and taps **Mark** each time a runner's torso is on the line. Each mark stores a time. [Photo Finish guide]
-- Without a start list, the marks are just a sequence of times (in finishing order). Attaching names/numbers/lanes needs a start list, and the start list / results features (the "Results Manager") need **SprintTimer Pro**. [Results guide], [App Store]
-- Export exists: **CSV, LIF (Lynx result file) or PDF**, per race from the finish view, or several races as one CSV (Pro). The file goes through the iOS share sheet (email, save to Files, copy, AirDrop, open in other apps, iCloud/Dropbox/Google Drive/OneDrive). [Results guide], [Q&A], [App Store release notes]
-- There is **no documented API, webhook or live-results push**. The only network feature is the Start Sender's cloud mode, which carries the start signal, not results. A web app can only get times via a human step: share/paste a CSV, or type them. [Start Sender guide]
-- Precision: times are shown to **0.01 s** (optional 1/1000 s display exists; the developer says only hundredths should be published). [Photo Finish guide], [Q&A], [Accuracy]
+- Volunteers read times by hand. After the race, the timer scrolls the photo-finish image and taps **Mark** when a runner's torso reaches the line. Each mark stores a time. [Photo Finish guide]
+- Without a start list, the marks form a sequence of times in finishing order. A start list is required to attach names, numbers, or lanes. Start lists and results features in the Results Manager require **SprintTimer Pro**. [Results guide], [App Store]
+- The app can export **CSV, LIF (Lynx result file), or PDF** for one race from the finish view. Pro can export several races as one CSV. The file opens in the iOS share sheet, which can email it, save it to Files, copy it, AirDrop it, open it in another app, or send it to iCloud, Dropbox, Google Drive, or OneDrive. [Results guide], [Q&A], [App Store release notes]
+- No documented API, webhook, or live-results push exists. Start Sender's cloud mode sends the start signal, not results. A person must share or paste a CSV, or type times into a web app. [Start Sender guide]
+- Times display to **0.01 seconds**. The app can display 1/1000 seconds, but the developer says to publish only hundredths. [Photo Finish guide], [Q&A], [Accuracy]
 
 ## 1. Reading times after a race
 
-From the developer's Photo Finish guide:
+The developer's Photo Finish guide says:
 
-- Before the race, set race direction and the "slice" width in finish setup. Optionally enable 1/1000 s display.
-- After the race, scroll the rendered image and "read the time when the front of the body is at the white line". Rotate the phone for faster scrolling (landscape) or a closer view (portrait). The current time is shown in the top right corner while swiping. [Tutorial]
-- Tap **Mark** to "insert a vertical line with the time for that particular competitor". Marks appear as vertical timelines on the image. A long press on Mark resets all marks. [Photo Finish guide], [Results guide]
-- "The result will be saved directly each time you mark a position or frame." [Results guide]
-- With a start list loaded (Pro), the image can be marked with names and numbers; start lists can be sorted by lane when marking (release 17.4). Start list CSV columns: `Start-number, Lane, First name, Last name, Team`. Start lists can be imported from a file, AirDropped, or pasted from a spreadsheet (paste is Pro). [Results guide], [App Store release notes]
-- Marked start lists appear under Results: Result Lists, sortable by start number, name or time. [Results guide]
-- **Save** stores the image (to the SprintTimer album in Photos) and the base video. [Photo Finish guide]
+- Before the race, set the race direction and the slice width in finish setup. You can enable 1/1000-second display.
+- After the race, scroll the rendered image and read the time when the front of the runner's body reaches the white line. Rotate the phone to landscape for faster scrolling or portrait for a closer view. While you swipe, the current time appears at the top right. [Tutorial]
+- Tap **Mark** to add a vertical line with the time for a competitor. Marks appear as vertical timelines on the image. Press and hold Mark to reset all marks. [Photo Finish guide], [Results guide]
+- Each mark saves its result directly. [Results guide]
+- With a Pro start list, you can add names and numbers to the image. You can sort the start list by lane while marking (release 17.4). Start-list CSV columns are `Start-number, Lane, First name, Last name, Team`. You can import start lists from a file, AirDrop, or paste from a spreadsheet. Pasting requires Pro. [Results guide], [App Store release notes]
+- Marked start lists appear in Results under Result Lists. You can sort by start number, name, or time. [Results guide]
+- **Save** stores the image in the SprintTimer album in Photos and saves the base video. [Photo Finish guide]
 
-Video Finish (frame-by-frame) works similarly: browse frames, mark each competitor crossing. [Developer site]
+Video Finish uses frame-by-frame playback. Browse the frames and mark each competitor as they cross. [Developer site]
 
-Implication: per race the timer taps Mark once per finisher, so the app already holds an ordered list of times per race. The labour is reading the image, not a separate data entry step.
+The timer taps Mark once per finisher. SprintTimer then has an ordered list of times for each race. The timer's work is reading the image, not entering the times separately.
 
 ## 2. Export and sharing
 
-- **Formats:** Export CSV (configurable in Setup, including separator and, since 17.9, a time format setting), Export LIF (Lynx result file, accepted by meet managers), Export PDF (for printing). [Results guide], [App Store release notes 17.9]
-- **Where:** from the Results list via the Export button, or directly after marking by choosing CSV or LIF in the Save dialog. "Results lets you export the markings from the current race as a CSV, LIF, or PDF file" from the finish view. [Results guide], [Photo Finish guide]
-- **How:** "After choosing format you will given a choice how to share the file: Email, save, copy, upload, open in other apps etc." i.e. the iOS share sheet. Files app gives local, iCloud, Dropbox, Google Drive, OneDrive. [Results guide], [Q&A]
-- **Per race / per session:** per race by default; "Multiple races can be exported as one CSV-file" (release 15.3, Pro per Q&A). Emailing from Results bundles "all the results from the same day". Results are grouped by race day (15.6). [App Store release notes], [Q&A]
-- **Images:** the photo-finish image is saved to Photos and can be shared like any photo; Pro can share images "with the on-line SprintTimer viewer". [Photo Finish guide], [Q&A]
+- **Formats:** CSV export has configurable separators and, since release 17.9, a time-format setting. The app can also export LIF (Lynx result file) and PDF. [Results guide], [App Store release notes 17.9]
+- **Where:** Export a race from the Results list with the Export button, or choose CSV or LIF in the Save dialog after marking. The finish view's Results lets you export the current race as CSV, LIF, or PDF. [Results guide], [Photo Finish guide]
+- **How:** After you choose a format, the app offers ways to share the file, such as email, saving, copying, uploading, or opening it in another app. The iOS share sheet can use Files, iCloud, Dropbox, Google Drive, or OneDrive. [Results guide], [Q&A]
+- **Per race or per session:** Export one race by default. Since release 15.3, the app can export several races as one CSV. The Q&A says multi-race export requires Pro. Emailing from Results bundles all results from the same day. Since release 15.6, Results groups races by day. [App Store release notes], [Q&A]
+- **Images:** SprintTimer saves the photo-finish image to Photos, where it can be shared like any photo. Pro can share images with the online SprintTimer viewer. [Photo Finish guide], [Q&A]
 
 ### Tiers
 
-App Store in-app purchases: SprintTimer Pro subscription $4.99/year (2-week free trial), SprintTimer Pro (unlimited) $19.99 one-off, Pro upgrade $4.99. "The Results Manager is a part of SprintTimer Pro, but you can still mark a finish with times without it." [App Store], [Results guide]
+App Store in-app purchases include SprintTimer Pro subscription for $4.99 per year with a two-week free trial, SprintTimer Pro unlimited for a one-time $19.99, and a $4.99 Pro upgrade. The Results Manager is part of SprintTimer Pro. You can mark a finish and record times without it. [App Store], [Results guide]
 
 ## 3. Automatic hand-off to another app or web page
 
-Nothing found. The Start Sender "cloud" mode (private iCloud or public cloud with a Start Sender ID) sends the start signal and syncs time via online time servers; its guide says nothing about results. No API, webhook, URL scheme or live results feed is documented. [Start Sender guide]
+The Start Sender's cloud mode uses private iCloud or a public cloud with a Start Sender ID. It sends the start signal and syncs time through online time servers. Its guide says nothing about results. No API, webhook, URL scheme, or live-results feed is documented.
 
-Realistic paths into our PWA:
+Realistic ways to get times into the PWA:
 
-1. Type times by position (no Pro needed).
-2. Export CSV for the race and paste/import it into the PWA (Pro needed for start lists / multi-race export; single-race CSV export appears available from the finish view, see Unverified).
-3. LIF import (structured, per race, used by meet software) as an alternative to CSV.
+1. Type times by finishing position. This does not need Pro.
+2. Export a race's CSV and paste or import it into the PWA. Start lists and multi-race export require Pro. Single-race CSV export from the finish view appears available, but this is unverified.
+3. Import LIF, a structured per-race format used by meet software, instead of CSV.
 
 ## 4. Precision and display
 
-- Claimed accuracy 0.01 s; the developer's pendulum tests put newer devices "well within the 0.01 s accuracy". Clock drift appears in 1-hour tests; irrelevant for sprints. [Accuracy]
-- Optional 1/1000 s display; developer notes T&F rules say to present 1/100 s. [Q&A]
-- Exact rounding rule (World Athletics rounds up to the next hundredth) is not documented.
+- The developer claims 0.01-second accuracy. Pendulum tests on newer devices were "well within the 0.01 s accuracy". Clock drift appears in one-hour tests, which are not relevant to sprints. [Accuracy]
+- The app can display 1/1000 seconds. The developer says track and field rules call for results in 1/100 seconds. [Q&A]
+- The source does not document the exact rounding rule. World Athletics rounds up to the next hundredth, but the app's rounding direction is unknown.
 
 ## Unverified / gaps
 
-- Exact CSV column layout and the time format options (e.g. `12.34` vs `0:12.34`) are not documented; would need a sample export from the app.
-- Whether single-race CSV/LIF/PDF export from the finish view works on the free tier, or only with Pro. The guides say Results Manager is Pro and marking is free, but do not state this for finish-view export.
-- What marks look like without a start list (position numbers or only times) is not explicitly described.
-- Rounding direction (truncate/round/round up) when displaying hundredths.
-- Whether the "on-line SprintTimer viewer" exposes results data or only images.
-- The App Store page fetched shows version 18.0; release dates in the fetched summary looked inconsistent, so treat version dates as approximate.
+- The exact CSV columns and time formats, such as `12.34` or `0:12.34`, are not documented. A sample export would answer this.
+- The guides do not say whether finish-view CSV, LIF, and PDF exports are available on the free tier. They say Results Manager requires Pro and marking is free.
+- The guides do not say whether marks without a start list show position numbers or only times.
+- The rounding direction (truncate, round, or round up) is unknown.
+- It is not clear whether the online SprintTimer viewer exposes results data or images only.
+- The fetched App Store page shows version 18.0. Dates in its release summary looked inconsistent, so treat them as approximate.
 
-Recommendation: before the event, run one test race on the volunteer's phone and export a CSV to confirm columns, time format and tier requirements.
+Before the event, run a test race on the volunteer's phone and export a CSV. Confirm the columns, time format, and tier requirements.
 
 ## Sources
 

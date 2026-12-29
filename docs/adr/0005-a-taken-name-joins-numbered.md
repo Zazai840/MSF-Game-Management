@@ -2,12 +2,12 @@
 
 Superseded by ADR 0006 ("That's me moves a taken name at once").
 
-Join with the Olympics password used to refuse a name held on another phone ("Tom Barker already has a profile"), offering That's me: the phone waited until a lead approved moving the profile across. A lead approved it on To check, which the race flow removed (race-flow.md, Zone lead). With nowhere for a lead to approve, a phone that tapped That's me waited for good.
+Join with the Olympics password used to refuse a name held on another phone, with a message such as "Tom Barker already has a profile". The phone offered That's me and waited for a lead to approve moving the profile. A lead approved the move from To check. The race flow removed To check (`race-flow.md`, Zone lead), so no lead could approve the move. A phone that chose That's me would wait indefinitely.
 
-So Join now treats the Olympics password as the lead code already did (ADR 0004): a name held on another phone joins as the lowest free number ("Tom Barker 2"), and the phone says so ("Tom Barker is already taken, so you're signed in as Tom Barker 2"). Decided by the owner on 27 Oct 2026, leaving where a lead would approve That's me for later.
+Join now handles the Olympics password the way it already handled the lead code (ADR 0004). A name held on another phone joins as the lowest free number, such as "Tom Barker 2". The phone explains, "Tom Barker is already taken, so you're signed in as Tom Barker 2". The owner made this decision on 27 Oct 2026 and left a lead approval flow for That's me as a future option.
 
 ## Consequences
 
-- Nobody is refused or kept waiting at Join for a name: two phones with the same name are two profiles, one of them numbered.
-- Results and the Day export show the numbered name, so a lead can tell the two apart.
-- The app no longer offers That's me or its waiting screen. The server's That's me routes stay, unused by the app, until a lead has a screen to approve on again.
+- Join does not refuse a name or make a person wait for an approval. Two phones with the same name create two profiles, and one gets a number.
+- Results and the Day export show the numbered name, so a lead can tell the profiles apart.
+- The app no longer offers That's me or its waiting screen. The server's That's me routes remain unused by the app until a lead has a screen to approve the move again.

@@ -2,7 +2,7 @@
 
 > **Superseded by [RunnerButton](../RunnerButton/README.md)** on the race flow's finish line (race-flow.md). Kept for reference.
 
-The big arch-topped buttons volunteers tap, in finishing order, as runners cross the line (screens 11–12).
+In the original flow, volunteers tapped these large arch-shaped buttons as runners crossed the line (screens 11-12).
 
 **Use**
 - A two-column grid (`rz-tiles`) of every runner not yet placed, in check-in order.

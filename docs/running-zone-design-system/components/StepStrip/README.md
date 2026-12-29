@@ -1,6 +1,6 @@
 # StepStrip
 
-A race's three steps (Runners, Finishing order, Times; a final has two) with each one's status in words. Spec: race-flow.md "New components"; rules in `components/bundle.css`.
+Use a StepStrip to show the status of a race's Runners, Finishing order, and Times steps. Finals have two steps. See "New components" in race-flow.md and the rules in `components/bundle.css`.
 
 **Markup** (icon paths from [Icon](../Icon/README.md))
 

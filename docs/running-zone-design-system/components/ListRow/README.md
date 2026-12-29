@@ -1,6 +1,6 @@
 # ListRow
 
-One tappable row in a picker list ("Which race is it?", "60m: which section?") or a settings list (Phones, Events).
+Use a ListRow in a picker ("Which race is it?", "60m: which section?") or a settings list (Phones, Events). Make the whole row one target.
 
 **Use**
 - Rows sit in `<ul class="rz-list">` under an `rz-section` heading (`display-section`): "Already at the start line", "Waiting for times", "Recent races".

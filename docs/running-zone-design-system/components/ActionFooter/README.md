@@ -2,18 +2,16 @@
 
 > **Race flow:** volunteer race screens drop the Updated-at line; it stays on Races and the lead view.
 
-The bottom of every screen: when the data last arrived, and the screen's way forward.
+The screen's actions at the bottom. Races and lead screens also show when data last arrived.
 
 **Use**
 - Make it sticky (`rz-footer--sticky`) so the actions stay under the thumb.
-- The first line is always `Updated at <time>`, with no button: one centred line on a lead screen; on Races, "Updated at" over the time at the left of the row, beside New race. A pull down from the top of the screen refreshes by hand.
+- Races and lead screens show `Updated at <time>` with no button. It is centred on lead screens. On Races, it sits at the left of the row beside New race. Pull down from the top of those screens to refresh.
 - Put that line in an `aria-live="polite"` element.
 - Then the actions, in one of three layouts:
   - **Task:** one display-primary button (`rz-btn--display rz-btn--block`), then at most one secondary block button.
   - **Pair** (`rz-footer__pair`): secondary on the left, primary on the right ("That's everyone" / "Next").
   - **Trio** (`rz-footer__trio`): Previous place / an escape hatch / Next. Only on time entry.
-- Home and list screens have the Updated-at line only.
-
 **The consumer provides:** the time, the refresh handler and the action buttons.
 
 **Tokens:** `paper`, `ink-muted`, `space-10` between buttons, `space-24` bottom padding, `size-action` and `size-button`.

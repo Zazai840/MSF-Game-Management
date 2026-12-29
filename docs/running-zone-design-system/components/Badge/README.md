@@ -1,6 +1,6 @@
 # Badge
 
-A slanted Saira tag that counts waiting work or labels a stage.
+Use a slanted Saira tag to count waiting work or label a race stage.
 
 **Variants**
 - **Default** (navy): work waiting for a volunteer, "1 race ready", "2 races ready".

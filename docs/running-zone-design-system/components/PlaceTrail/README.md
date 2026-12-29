@@ -2,7 +2,7 @@
 
 > **Superseded by [PlacesBoard](../PlacesBoard/README.md)** on the race flow's finish line (race-flow.md). Kept for reference.
 
-The slanted tags above the finishing-order prompt that show who has been placed so far (screens 12 and 14).
+The original flow placed these slanted tags above the finishing-order prompt to show who had been placed (screens 12 and 14).
 
 **Use**
 - An `<ol>` of `rz-place` tags in place order.
